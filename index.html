@@ -10,7 +10,7 @@
  --line:#1F332C;--brand:#3FA07C;--brand2:#2C8A67;--gold:#D9A441;--danger:#D26567;--ok:#3FA07C;--warnbg:#2A2417;--warnink:#E0BB72;
  --sh:0 1px 2px rgba(0,0,0,.3),0 10px 30px -18px rgba(0,0,0,.6)}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%}
+html,body{margin:0;min-height:100%}
 body{background:var(--bg);color:var(--ink);font-family:'Noto Naskh Arabic','Noto Naskh Arabic UI','Segoe UI',Tahoma,serif;font-variant-numeric:tabular-nums;padding-bottom:calc(104px + env(safe-area-inset-bottom))}
 body.locked #app,body.locked header,body.locked nav{visibility:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -31,6 +31,8 @@ main{padding:6px 18px 8px}
 .hero .lab{font-size:12px;color:#B4D3C6;display:flex;align-items:center;gap:5px}
 .hero .big{font-size:37px;font-weight:700;letter-spacing:-1.6px;margin:4px 0 0;display:flex;align-items:baseline;gap:6px;line-height:1.18}
 .hero .big span{font-size:14px;font-weight:600;color:#9EC3B4;letter-spacing:0}
+.hero .perday{margin-top:9px;font-size:12.5px;color:#B4D3C6}
+.hero .perday b{color:#fff;font-weight:700}
 .hero .split{display:flex;margin-top:14px;background:rgba(255,255,255,.085);border-radius:15px;padding:10px 0}
 .hero .split div{flex:1;padding:0 14px;min-width:0}
 .hero .split div+div{border-right:1px solid rgba(255,255,255,.12)}
@@ -453,9 +455,10 @@ function home(){
    <div><small>المصروف</small><b>${fmt(ex)}</b></div>
    <div><small>الصافي</small><b style="color:${inc-ex>=0?'#8FE3B6':'#FFB4B4'}">${fmt(inc-ex)}</b></div>
   </div>
+  <div class="perday">${av<=0?'الالتزامات الجاية أكبر من المتاح':leftDays>1?'يعني <b>'+fmt(Math.floor(av/leftDays))+'</b> '+esc(S.cur)+' في اليوم · باقي '+fmt(leftDays)+' يوم':'آخر يوم في الدورة'}</div>
   ${bud?`<div class="bar ${ex>bud?'over':''}"><i style="width:${pct}%"></i></div><div class="barlab"><span>${fmt(pct)}٪ من الميزانية</span><span>${ex>bud?'تجاوزت '+money(ex-bud):'فاضل '+money(bud-ex)}</span></div>`:`<div class="barlab"><span>لسه محددتش ميزانية الشهر</span><a onclick="budgetSheet()" style="color:#F2CB78;font-weight:700">حددها</a></div>`}
  </div>
- <div class="accs">${S.accts.map(a=>`<div class="acc"><small>${ico(acctIcon(a.n))}${esc(a.n)}</small><b class="${bal(a.id)<0?'neg':''}">${fmt(bal(a.id))}</b></div>`).join('')}</div>
+ <div class="accs">${S.accts.map(a=>`<div class="acc" onclick="acctsSheet()" style="cursor:pointer"><small>${ico(acctIcon(a.n))}${esc(a.n)}</small><b class="${bal(a.id)<0?'neg':''}">${fmt(bal(a.id))}</b></div>`).join('')}</div>
  ${notes.length?notes.slice(0,2).map(n=>`<div class="note" ${n.a} style="cursor:pointer;margin-top:10px">${ico(n.i)}<div>${n.t}</div></div>`).join(''):''}
  <div class="sh"><h2>سجّل بسرعة</h2></div>
  <div class="tiles">
@@ -484,9 +487,9 @@ function repeatLast(){
 }
 /* ---------- transactions ---------- */
 function fl(){
- const q=($('#fq')?.value||'').trim(),t=$('#ft2')?.value||'',c=$('#fc2')?.value||'';
+ const q=($('#fq')?.value||'').trim(),t=$('#ft2')?.value||'',c=$('#fc2')?.value||'',ac=$('#fa2')?.value||'';
  const df=$('#fdf')?.value||'',dt=$('#fdt')?.value||'',g=rng(sel);
- return S.records.filter(r=>((df||dt)?(!df||r.date>=df)&&(!dt||r.date<=dt):(allM||inR(r,g)))&&(!t||r.type===t)&&(!c||r.category===c)&&(!q||(r.title||'').includes(q)||String(r.category).includes(q)||String(r.amount).includes(q)||an(r.acct).includes(q)));
+ return S.records.filter(r=>((df||dt)?(!df||r.date>=df)&&(!dt||r.date<=dt):(allM||inR(r,g)))&&(!t||r.type===t)&&(!c||r.category===c)&&(!ac||r.acct===ac||r.to===ac)&&(!q||(r.title||'').includes(q)||String(r.category).includes(q)||String(r.amount).includes(q)||an(r.acct).includes(q)));
 }
 const tl=()=>{const L=fl();$('#tl').innerHTML=listHTML(L);$('#ts').textContent=L.length+' حركة'};
 function listHTML(L){
@@ -510,7 +513,10 @@ function tx(){
    <div class="field">${ico('i-cal')}<input id="fdf" type="date" onchange="tl()"></div>
    <div class="field">${ico('i-cal')}<input id="fdt" type="date" onchange="tl()"></div>
   </div>
-  <label class="ck"><input type="checkbox" ${allM?'checked':''} onchange="allM=this.checked;tl()"> كل الشهور</label>
+  <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+   <select id="fa2" class="field" style="flex:1;min-width:0" onchange="tl()"><option value="">كل الحسابات</option>${S.accts.map(a=>`<option value="${a.id}">${esc(a.n)}</option>`).join('')}</select>
+   <label class="ck" style="margin:0;white-space:nowrap"><input type="checkbox" ${allM?'checked':''} onchange="allM=this.checked;tl()"> كل الشهور</label>
+  </div>
  </div>
  <div id="tl"></div>`;
 }

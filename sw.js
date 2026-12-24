@@ -1,4 +1,4 @@
-const V='mz-v4-1';
+const V='mz-v5-1';
 const A=['./','./index.html','./manifest.json','./icon-192.png','./icon-512.png','./icon-maskable-192.png','./icon-maskable-512.png','./apple-touch-icon.png'];
 const FONT=/^https:\/\/fonts\.(googleapis|gstatic)\.com\//;
 self.addEventListener('install',e=>{e.waitUntil((async()=>{const c=await caches.open(V);await Promise.all(A.map(u=>c.add(u).catch(()=>{})));self.skipWaiting()})())});

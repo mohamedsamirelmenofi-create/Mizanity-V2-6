@@ -39,7 +39,8 @@
   ],
   "shortcuts": [
     {
-      "name": "تسجيل مصروف",
+      "name": "مصروف جديد",
+      "short_name": "مصروف",
       "url": "./index.html?add=expense",
       "icons": [
         {
@@ -49,8 +50,20 @@
       ]
     },
     {
-      "name": "إضافة دخل",
+      "name": "دخل جديد",
+      "short_name": "دخل",
       "url": "./index.html?add=income",
+      "icons": [
+        {
+          "src": "icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "الالتزامات",
+      "short_name": "التزامات",
+      "url": "./index.html?go=plan",
       "icons": [
         {
           "src": "icon-192.png",
