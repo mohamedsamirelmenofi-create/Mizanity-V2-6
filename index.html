@@ -43,6 +43,9 @@ main{padding:6px 18px 8px}
 .bar.over i{background:linear-gradient(90deg,#F09A9B,#D26567)}
 .barlab{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:#9EC3B4;margin-top:6px}
 .barlab span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.totsum{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:0 5px;margin:14px 1px 2px;font-size:12px;color:var(--ink2)}
+.totsum b{font-size:16px;font-weight:700;color:var(--ink);letter-spacing:0}
+.totsum b.neg{color:var(--danger)}
 .accs{display:flex;gap:9px;margin:12px 0 2px}
 .acc{flex:1;background:var(--surface);border-radius:17px;padding:10px 12px;box-shadow:var(--sh);min-width:0}
 .acc small{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--ink2);white-space:nowrap;overflow:hidden}
@@ -404,6 +407,11 @@ const inR=(r,g)=>r.date>=g[0]&&r.date<=g[1];
 const ML=k=>{const g=rng(k);return S.records.filter(r=>inR(r,g))};
 const rl=()=>{const g=rng(sel);if(g[0]===sel+'-01'&&g[1]===sel+'-'+pad(dim(sel)))return'';return fdShort(g[0])+' ← '+fdShort(g[1])};
 /* ---------- money ---------- */
+const ARD='٠١٢٣٤٥٦٧٨٩',ARD2='۰۱۲۳۴۵۶۷۸۹';
+const toLat=v=>String(v??'').replace(/[٠-٩]/g,c=>ARD.indexOf(c)).replace(/[۰-۹]/g,c=>ARD2.indexOf(c)).replace(/[٫،,]/g,'.').replace(/[٬\s]/g,'');
+const toAr=v=>String(v??'').replace(/[0-9]/g,c=>ARD[+c]);
+const numOf=el=>{if(!el)return 0;const t=toLat(el.value).replace(/[^0-9.]/g,'');const n=parseFloat(t);return isFinite(n)?n:0};
+const nv=id=>numOf($('#'+id));
 const fmt=n=>Number(n||0).toLocaleString('ar-EG',{maximumFractionDigits:2}).replace(/\u066C/g,',').replace(/\u066B/g,'.');
 const money=n=>fmt(n)+' '+S.cur;
 const sign=n=>n<0?'neg':'';
@@ -475,6 +483,7 @@ function home(){
   <div class="perday">${av<=0?'الالتزامات الجاية أكبر من المتاح':leftDays>1?'يعني <b>'+fmt(Math.floor(av/leftDays))+'</b> '+esc(S.cur)+' في اليوم · باقي '+fmt(leftDays)+' يوم':'آخر يوم في الدورة'}</div>
   ${bud?`<div class="bar ${ex>bud?'over':''}"><i style="width:${pct}%"></i></div><div class="barlab"><span>${fmt(pct)}٪ من الميزانية</span><span>${ex>bud?'تجاوزت '+money(ex-bud):'فاضل '+money(bud-ex)}</span></div>`:`<div class="barlab"><span>لسه محددتش ميزانية الشهر</span><a onclick="budgetSheet()" style="color:#F2CB78;font-weight:700">حددها</a></div>`}
  </div>
+ <div class="totsum"><span>إجمالي أرصدتك · ${fmt(S.accts.length)} حسابات</span><b class="${totBal()<0?'neg':''}">${fmt(totBal())} ${esc(S.cur)}</b></div>
  <div class="accs">${S.accts.map(a=>`<div class="acc" onclick="acctsSheet()" style="cursor:pointer"><small>${ico(acctIcon(a.n))}${esc(a.n)}</small><b class="${bal(a.id)<0?'neg':''}">${fmt(bal(a.id))}</b></div>`).join('')}</div>
  ${notes.length?notes.slice(0,3).map(n=>`<div class="note" ${n.a} style="cursor:pointer;margin-top:10px">${ico(n.i)}<div>${n.t}</div></div>`).join(''):''}
  <div class="sh"><h2>سجّل بسرعة</h2></div>
@@ -685,6 +694,26 @@ function more(){
 function storageInfo(){try{const b=JSON.stringify(S).length;return fmt(Math.round(b/1024))+' ك.ب'}catch(e){return''}}
 /* ---------- ui helpers ---------- */
 let uf=null;
+/* number fields: Arabic-Indic display, latin canonical value */
+document.addEventListener('input',e=>{
+ const el=e.target;if(!el||!el.dataset||el.dataset.num===undefined)return;
+ const raw=el.value,caret=el.selectionStart??raw.length;
+ const beforeLen=toLat(raw.slice(0,caret)).replace(/[^0-9.]/g,'').length;
+ let lat=toLat(raw).replace(/[^0-9.]/g,'');
+ const i=lat.indexOf('.');if(i>=0)lat=lat.slice(0,i+1)+lat.slice(i+1).replace(/\./g,'');
+ el.dataset.v=lat;
+ const disp=toAr(lat);
+ if(disp!==el.value){
+  const sameLen=disp.length===raw.length;
+  el.value=disp;
+  if(!sameLen){
+   let idx=disp.length,c=0;
+   if(beforeLen===0)idx=0;
+   else{for(let k=0;k<disp.length;k++){if(/[٠-٩.]/.test(disp[k]))c++;if(c===beforeLen){idx=k+1;break}}}
+   try{el.setSelectionRange(idx,idx)}catch(_){}
+  }
+ }
+});
 /* Arabic-Indic keyboard digits -> latin in number fields */
 document.addEventListener('keydown',e=>{
  const t=e.target;if(!t||t.tagName!=='INPUT'||t.type!=='number')return;
@@ -695,7 +724,8 @@ document.addEventListener('keydown',e=>{
 });
 function toast(m,f){uf=f;const t=$('#toast');t.innerHTML=esc(m)+(f?'<a onclick="uf&&uf();uf=null;$(\'#toast\').style.display=\'none\'">تراجع</a>':'');t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>{t.style.display='none';uf=null},f?6000:2600)}
 function dl(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click()}
-function sheet(t,h){$('#shb').innerHTML=`<div class="grab"></div><div class="hd2"><h3>${t}</h3><button class="xbtn" onclick="closeS()" aria-label="إغلاق">${ico('i-x')}</button></div>${h}`;$('#sh').classList.add('show');$('#shb').scrollTop=0}
+function sheet(t,h){$('#shb').innerHTML=`<div class="grab"></div><div class="hd2"><h3>${t}</h3><button class="xbtn" onclick="closeS()" aria-label="إغلاق">${ico('i-x')}</button></div>${h}`;$('#sh').classList.add('show');$('#shb').scrollTop=0;
+ $$('#shb [data-num]').forEach(el=>{if(el.value!==''){el.dataset.v=toLat(el.value);el.value=toAr(el.dataset.v)}})}
 const closeS=()=>$('#sh').classList.remove('show');
 const opt=(v,s)=>`<option ${String(v)===String(s)?'selected':''}>${esc(v)}</option>`;
 const aopt=s=>S.accts.map(a=>`<option value="${a.id}" ${a.id===s?'selected':''}>${esc(a.n)}</option>`).join('');
@@ -707,7 +737,7 @@ function txForm(e){
  const bud=S.cb[cur]||0,spent=catSpend(ML(sel),cur);
  sheet(e.id?'تعديل حركة':'حركة جديدة',`
  <div class="seg seg4">${[['expense','مصروف'],['income','دخل'],['transfer','تحويل'],['refund','مرتجع']].map(([k,l])=>`<button class="${t===k?'on':''}" onclick="txForm({...rd(),type:'${k}',id:'${e.id||''}',to:'${e.to||''}',category:''})">${l}</button>`).join('')}</div>
- <div class="amtbig ${e.amount?'has-val':''}"><input id="fa" type="number" inputmode="decimal" enterkeyhint="done" oninput="amtHint(this)" value="${e.amount||''}"><div class="amthint">اكتب المبلغ</div><div class="cur">${esc(S.cur)}</div></div>
+ <div class="amtbig ${e.amount?'has-val':''}"><input id="fa" type="text" inputmode="decimal" data-num enterkeyhint="done" oninput="amtHint(this)" value="${e.amount||''}"><div class="amthint">اكتب المبلغ</div><div class="cur">${esc(S.cur)}</div></div>
  ${T?'':`<input type="hidden" id="fc" value="${esc(cur)}"><div class="flab" id="catlab">الفئة${t==='refund'?' اللي هترجع لها':' '}</div><div class="grid4" id="catgrid">${chips}</div>
  ${t==='expense'?`<div id="spwrap">${splitHTML(e)}</div>`:''}`}
  ${t==='expense'&&bud?`<div class="hintbox">${ico('i-bolt')}<span>${spent>=bud?'تجاوزت ميزانية '+esc(cur)+' بـ '+money(spent-bud):'فاضل في ميزانية '+esc(cur)+' <b>'+money(bud-spent)+'</b> من '+money(bud)}</span></div>`:''}
@@ -727,7 +757,7 @@ function txForm(e){
  if(!e.id)setTimeout(()=>{const a=$('#fa');if(a)a.focus()},90);
 }
 function splitRow(cat,amt){
- return `<div class="srow"><select class="field ssel">${S.cats.map(c=>`<option ${c.n===cat?'selected':''}>${esc(c.n)}</option>`).join('')}</select><div class="field sfld">${ico('i-cur')}<input type="number" inputmode="decimal" placeholder="0" value="${amt||''}" oninput="splitCalc()"></div><button class="xbtn" onclick="this.closest('.srow').remove();splitCalc()">${ico('i-x')}</button></div>`;
+ return `<div class="srow"><select class="field ssel">${S.cats.map(c=>`<option ${c.n===cat?'selected':''}>${esc(c.n)}</option>`).join('')}</select><div class="field sfld">${ico('i-cur')}<input type="text" inputmode="decimal" data-num placeholder="0" value="${amt||''}" oninput="splitCalc()"></div><button class="xbtn" onclick="this.closest('.srow').remove();splitCalc()">${ico('i-x')}</button></div>`;
 }
 function splitHTML(e){
  const ps=(e&&e.parts&&e.parts.length>1)?e.parts:null;
@@ -751,12 +781,12 @@ function splitTog(b){
 function splitAdd(){const l=$('#splist');if(l.children.length>=5)return toast('٥ بنود كفاية');l.insertAdjacentHTML('beforeend',splitRow('',''));splitCalc()}
 function splitParts(){
  const l=$('#splist');if(!l||l.style.display==='none')return null;
- const rows=[...l.querySelectorAll('.srow')].map(r=>({category:r.querySelector('.ssel').value,amount:+r.querySelector('.sfld input').value||0})).filter(p=>p.amount>0);
+ const rows=[...l.querySelectorAll('.srow')].map(r=>({category:r.querySelector('.ssel').value,amount:numOf(r.querySelector('.sfld input'))})).filter(p=>p.amount>0);
  return rows.length?rows:null;
 }
 function splitCalc(){
  const p=splitParts();if(!p)return;
- const tot=+$('#fa').value||0,sp=p.reduce((a,x)=>a+x.amount,0),d=Math.round((tot-sp)*100)/100;
+ const tot=nv('fa')||0,sp=p.reduce((a,x)=>a+x.amount,0),d=Math.round((tot-sp)*100)/100;
  const h=$('#splitHint');if(!h)return;
  h.textContent=d===0?'مظبوط ✓':'فاضل '+fmt(Math.abs(d))+' '+(d>0?'لسه مش موزع':'زيادة');
  h.style.color=d===0?'var(--ok)':'var(--danger)';
@@ -767,9 +797,9 @@ function pickAcct(el){$('#fx').value=el.getAttribute('data-a');[...el.parentElem
 function pickTo(el){[...el.parentElement.querySelectorAll('.pill')].forEach(b=>b.classList.toggle('on',b===el));window._to=el.getAttribute('data-a')}
 function togOpt(el){el.dataset.on=el.dataset.on==='1'?'0':'1';el.classList.toggle('on',el.dataset.on==='1')}
 const cl=(t,e)=>{const l=t==='income'?IC:S.cats.map(c=>c.n);return e.category&&e.category!=='تحويل'&&!l.includes(e.category)?[...l,e.category]:l};
-const rd=()=>({amount:+$('#fa').value||'',category:$('#fc')?.value,acct:$('#fx')?.value,title:$('#ft')?.value,date:$('#fd')?.value,to:window._to});
+const rd=()=>({amount:nv('fa')||'',category:$('#fc')?.value,acct:$('#fx')?.value,title:$('#ft')?.value,date:$('#fd')?.value,to:window._to});
 function saveTx(id,t){
- const a=+$('#fa').value;if(!(a>0))return toast('اكتب مبلغ صحيح');
+ const a=nv('fa');if(!(a>0))return toast('اكتب مبلغ صحيح');
  const r={type:t,amount:a,acct:$('#fx').value,title:($('#ft').value||'').trim(),date:$('#fd').value||today()};
  r.x=(t==='transfer'||t==='refund')?0:($('#fx2')?.checked?1:0);
  if(t==='transfer'){r.to=window._to||S.accts.find(x=>x.id!==r.acct)?.id;if(!r.to||r.to===r.acct)return toast('اختار حسابين مختلفين');r.category='تحويل'}
@@ -805,14 +835,14 @@ function srcOf(r){return r&&r.src?(r.src.k==='rec'?S.rec.find(x=>x.id===r.src.id
 /* ---------- budgets / cats / accounts ---------- */
 function budgetSheet(){
  sheet('الميزانية',`<div class="lead">ميزانية ${mname()}</div>
- <div class="field">${ico('i-cur')}<input id="bt" type="number" inputmode="decimal" placeholder="0" value="${S.budgets[sel]||''}"></div>
+ <div class="field">${ico('i-cur')}<input id="bt" type="text" inputmode="decimal" data-num placeholder="0" value="${S.budgets[sel]||''}"></div>
  <button class="sec" onclick="sugB()">اقترح من متوسط آخر ٣ شهور</button>
  <button class="sec" onclick="rollB()">رحّل متبقي الشهر اللي فات</button>
  <div class="flab">حد لكل فئة (بيتكرر كل شهر)</div>
- ${S.cats.map(c=>`<div class="field" style="margin-bottom:7px;justify-content:space-between">${ico(catIcon(c.n))}<span style="flex:1">${esc(c.n)}</span><input type="number" inputmode="decimal" class="cbi" data-c="${esc(c.n)}" value="${S.cb[c.n]||''}" style="text-align:end;max-width:110px"></div>`).join('')}
+ ${S.cats.map(c=>`<div class="field" style="margin-bottom:7px;justify-content:space-between">${ico(catIcon(c.n))}<span style="flex:1">${esc(c.n)}</span><input type="text" inputmode="decimal" data-num class="cbi" data-c="${esc(c.n)}" value="${S.cb[c.n]||''}" style="text-align:end;max-width:110px"></div>`).join('')}
  <div class="cta"><button onclick="saveB()">حفظ</button></div>`);
 }
-function saveB(){S.budgets[sel]=+$('#bt').value||0;$$('.cbi').forEach(i=>{const v=+i.value;if(v>0)S.cb[i.dataset.c]=v;else delete S.cb[i.dataset.c]});save();closeS();render()}
+function saveB(){S.budgets[sel]=nv('bt')||0;$$('.cbi').forEach(i=>{const v=numOf(i);if(v>0)S.cb[i.dataset.c]=v;else delete S.cb[i.dataset.c]});save();closeS();render()}
 function sugB(){const v=[1,2,3].reduce((a,i)=>a+sum(ML(mshift(sel,-i)),'expense'),0)/3;$('#bt').value=Math.round(v/50)*50;toast('متوسط صرفك '+money(v))}
 function rollB(){const k=prevK(sel),b=S.budgets[k]||0;if(!b)return toast('مفيش ميزانية للشهر اللي فات');const l=Math.round(b-sum(ML(k),'expense'));$('#bt').value=Math.max(0,(S.budgets[sel]||0)+l);toast('المتبقي من الشهر اللي فات: '+money(l))}
 function catsSheet(){
@@ -825,22 +855,23 @@ function catsSheet(){
 function catAdd(){const n=($('#cn').value||'').trim();if(!n)return toast('اكتب الاسم');if(S.cats.some(c=>c.n===n))return toast('الفئة موجودة');S.cats.push({n,i:$('#ce').value||'🧾'});save();catsSheet();render();toast('اتضافت')}
 function catDel(i){const c=S.cats[i];if(S.records.some(r=>r.category===c.n||(Array.isArray(r.parts)&&r.parts.some(p=>p.category===c.n))))return toast('في حركات على الفئة دي — مينفعش تتمسح');S.cats.splice(i,1);save();catsSheet();render()}
 function acctsSheet(){
- sheet('الحسابات',`<div class="lead">الرصيد = الرصيد الافتتاحي + كل الحركات على الحساب.</div>
+ sheet('الحسابات',`<div class="card" style="margin-bottom:10px"><div class="row"><div class="tx"><b>إجمالي أرصدتك</b><small>مجموع كل الحسابات، بالسالب والموجب</small></div><div class="amt ${totBal()<0?'neg':''}" style="font-size:17px">${money(totBal())}</div></div></div>
+ <div class="lead">الرصيد = الرصيد الافتتاحي + كل الحركات على الحساب.</div>
  ${S.accts.map((a,i)=>`<div class="row"><div class="ic">${ico(acctIcon(a.n))}</div><div class="tx"><b>${esc(a.n)}</b><small>الرصيد ${money(bal(a.id))}</small></div><button class="xbtn" onclick="adj(${i})" title="تسوية رصيد">${ico('i-restore')}</button><button class="xbtn" onclick="delAcct(${i})">${ico('i-trash')}</button></div>`).join('')}
  <div class="flab">حساب جديد</div>
- <div class="two"><div class="field"><input id="an" placeholder="الاسم"></div><div class="field">${ico('i-cur')}<input id="ao" type="number" inputmode="decimal" placeholder="الرصيد"></div></div>
+ <div class="two"><div class="field"><input id="an" placeholder="الاسم"></div><div class="field">${ico('i-cur')}<input id="ao" type="text" inputmode="decimal" data-num placeholder="الرصيد"></div></div>
  <button class="pri" onclick="acctAdd()">إضافة</button>`);
 }
-function acctAdd(){const n=($('#an').value||'').trim();if(!n)return toast('اكتب الاسم');S.accts.push({id:uid(),n,open:+$('#ao').value||0});save();acctsSheet();render()}
+function acctAdd(){const n=($('#an').value||'').trim();if(!n)return toast('اكتب الاسم');S.accts.push({id:uid(),n,open:nv('ao')||0});save();acctsSheet();render()}
 function adj(i){
  const a=S.accts[i],cur=bal(a.id);
  sheet('تسوية رصيد — '+esc(a.n),`<div class="lead">التطبيق فاكر إن في "${esc(a.n)}" <b>${money(cur)}</b>. اكتب الرصيد الحقيقي اللي شايفه في البنك أو المحفظة، والفرق هيتسجل حركة تسوية — مش هيلمس أرصدة الشهور ولا المصروف.</div>
- <div class="flab">الرصيد الحقيقي</div><div class="field">${ico('i-cur')}<input id="rv" type="number" inputmode="decimal" placeholder="${cur}" value="${cur}"></div>
+ <div class="flab">الرصيد الحقيقي</div><div class="field">${ico('i-cur')}<input id="rv" type="text" inputmode="decimal" data-num placeholder="${cur}" value="${cur}"></div>
  <div class="cta"><button onclick="doAdj(${i})">تسوية</button></div>
  <div class="lead" style="margin-top:10px;font-size:11.5px">لو الفرق كبير ومش عارف سببه، الأحسن تسجّل الحركة الناقصة بدل التسوية — التسوية بتظبط الرصيد بس، مش بتقول فلوسك راحت فين.</div>`);
 }
 function doAdj(i){
- const a=S.accts[i],v=+$('#rv').value;if(isNaN(v))return toast('اكتب الرصيد');
+ const a=S.accts[i];if(!$('#rv').value.trim())return toast('اكتب الرصيد');const v=nv('rv');
  const cur=bal(a.id),d=Math.round((v-cur)*100)/100;
  if(!d)return closeS(),toast('الرصيد مظبوط أصلًا');
  const before=JSON.stringify(S);
@@ -856,7 +887,7 @@ function delAcct(i){
 /* ---------- debts ---------- */
 function debtForm(){
  sheet('دين جديد',`<div class="flab">الاسم</div><div class="field"><input id="dw" placeholder="اسم الشخص"></div>
- <div class="flab">المبلغ</div><div class="field">${ico('i-cur')}<input id="da" type="number" inputmode="decimal" placeholder="0"></div>
+ <div class="flab">المبلغ</div><div class="field">${ico('i-cur')}<input id="da" type="text" inputmode="decimal" data-num placeholder="0"></div>
  <div class="flab">النوع</div><div class="pills"><button class="pill on" data-d="لي" onclick="pickDir(this)">ليا عند حد</button><button class="pill" data-d="عليا" onclick="pickDir(this)">عليا لحد</button></div>
  <div class="flab">موعد السداد</div><div class="field">${ico('i-cal')}<input id="du" type="date"></div>
  <label class="ck"><input type="checkbox" id="dr"> الفلوس خرجت/دخلت حسابك فعلاً</label>
@@ -866,7 +897,7 @@ function debtForm(){
 }
 function pickDir(el){$$('.pill').forEach(b=>{if(b.hasAttribute('data-d'))b.classList.toggle('on',b===el)});window._dir=el.getAttribute('data-d')}
 function saveDebt(){
- const w=($('#dw').value||'').trim(),a=+$('#da').value,dir=window._dir||'لي';
+ const w=($('#dw').value||'').trim(),a=nv('da'),dir=window._dir||'لي';
  if(!w||!(a>0))return toast('اكتب الاسم والمبلغ');
  S.debts.push({id:uid(),who:w,amount:a,dir,due:$('#du').value,paidAmt:0});
  if($('#dr').checked)S.records.push({id:uid(),type:dir==='لي'?'expense':'income',x:1,amount:a,category:'ديون',title:(dir==='لي'?'سلفة لـ ':'استلاف من ')+w,acct:$('#dx').value,date:today(),created:Date.now()});
@@ -876,13 +907,13 @@ function paySheet(i){
  const d=S.debts[i];if(!d)return;const r=rem(d);
  sheet('تسجيل سداد',
  `<div class="lead">${esc(d.who)} · المتبقي ${money(r)} من ${money(d.amount)}</div>
- <div class="flab">المبلغ المسدد</div><div class="field">${ico('i-cur')}<input id="pv" type="number" inputmode="decimal" placeholder="0" value="${r}"></div>
+ <div class="flab">المبلغ المسدد</div><div class="field">${ico('i-cur')}<input id="pv" type="text" inputmode="decimal" data-num placeholder="0" value="${r}"></div>
  <div class="flab">من حساب</div><div class="field">${ico('i-cash')}<select id="pa">${aopt((d.acct)||S.accts[0].id)}</select></div>
  <label class="ck"><input type="checkbox" id="pr" checked> سجّلها كحركة في الحساب</label>
  <div class="cta"><button onclick="doPay(${i})">تأكيد السداد</button></div>`);
 }
 function doPay(i){
- const d=S.debts[i];if(!d)return;const v=+$('#pv').value,ac=$('#pa').value,rc=$('#pr').checked;
+ const d=S.debts[i];if(!d)return;const v=nv('pv'),ac=$('#pa').value,rc=$('#pr').checked;
  if(!(v>0))return toast('اكتب المبلغ');
  const before=JSON.stringify(S);
  d.paidAmt=Math.min(d.amount,(d.paidAmt||0)+v);if(rem(d)<=0)d.paid=true;
@@ -895,9 +926,9 @@ function delDebt(i){if(!confirm('حذف الدين؟'))return;S.debts.splice(i,1
 /* ---------- jam3iya ---------- */
 function jamForm(){
  sheet('جمعية جديدة',`<div class="flab">الاسم</div><div class="field"><input id="j1" placeholder="اسم الجمعية"></div>
- <div class="flab">القسط الشهري</div><div class="field">${ico('i-cur')}<input id="j2" type="number" inputmode="decimal" placeholder="0"></div>
- <div class="two"><div><div class="flab">عدد الشهور</div><div class="field"><input id="j3" type="number" placeholder="10"></div></div>
- <div><div class="flab">دورك في الشهر رقم</div><div class="field"><input id="j4" type="number" placeholder="1"></div></div></div>
+ <div class="flab">القسط الشهري</div><div class="field">${ico('i-cur')}<input id="j2" type="text" inputmode="decimal" data-num placeholder="0"></div>
+ <div class="two"><div><div class="flab">عدد الشهور</div><div class="field"><input id="j3" type="text" inputmode="decimal" data-num placeholder="10"></div></div>
+ <div><div class="flab">دورك في الشهر رقم</div><div class="field"><input id="j4" type="text" inputmode="decimal" data-num placeholder="1"></div></div></div>
  <div class="flab">شهر البداية</div><div class="field">${ico('i-cal')}<input id="j5" type="month" value="${mk(new Date())}"></div>
  <div class="flab">الحساب</div><div class="pills">${S.accts.map((a,i)=>`<button class="pill ${i===0?'on':''}" data-a="${a.id}" onclick="pickAcct(this)">${esc(a.n)}</button>`).join('')}</div>
  <input type="hidden" id="j6" value="${S.accts[0].id}">
@@ -906,7 +937,7 @@ function jamForm(){
  <div class="cta"><button onclick="addJam()">إضافة</button></div>`);
 }
 function addJam(){
- const n=($('#j1').value||'').trim(),a=+$('#j2').value,c=+$('#j3').value,t=+$('#j4').value,st=$('#j5').value;
+ const n=($('#j1').value||'').trim(),a=nv('j2'),c=nv('j3'),t=nv('j4'),st=$('#j5').value;
  if(!n||!(a>0)||!(c>1)||!(t>=1&&t<=c)||!st)return toast('راجع البيانات');
  const x={id:uid(),name:n,amt:a,n:c,turn:t,start:st,acct:$('#j6').value,pays:{},gotK:''};
  const now=mk(new Date());
@@ -936,29 +967,29 @@ function delJam(i){if(!confirm('حذف الجمعية وحركاتها؟'))retur
 /* ---------- installments ---------- */
 function instForm(){
  sheet('قسط جديد',`<div class="flab">الاسم</div><div class="field"><input id="i1" placeholder="مثلاً: موبايل"></div>
- <div class="two"><div><div class="flab">القسط الشهري</div><div class="field"><input id="i2" type="number" inputmode="decimal"></div></div>
- <div><div class="flab">عدد الأقساط</div><div class="field"><input id="i3" type="number"></div></div></div>
- <div class="two"><div><div class="flab">اتدفع قبل كده</div><div class="field"><input id="i4" type="number" value="0"></div></div>
- <div><div class="flab">يوم الدفع</div><div class="field"><input id="i5" type="number" min="1" max="31" value="1"></div></div></div>
+ <div class="two"><div><div class="flab">القسط الشهري</div><div class="field"><input id="i2" type="text" inputmode="decimal" data-num></div></div>
+ <div><div class="flab">عدد الأقساط</div><div class="field"><input id="i3" type="text" inputmode="decimal" data-num></div></div></div>
+ <div class="two"><div><div class="flab">اتدفع قبل كده</div><div class="field"><input id="i4" type="text" inputmode="decimal" data-num value="0"></div></div>
+ <div><div class="flab">يوم الدفع</div><div class="field"><input id="i5" type="text" inputmode="decimal" data-num min="1" max="31" value="1"></div></div></div>
  <div class="flab">الحساب</div><div class="pills">${S.accts.map((a,i)=>`<button class="pill ${i===0?'on':''}" data-a="${a.id}" onclick="pickAcct(this)">${esc(a.n)}</button>`).join('')}</div>
  <input type="hidden" id="i6" value="${S.accts[0].id}">
  <label class="ck"><input type="checkbox" id="i7"> قسط الشهر ده اتدفع خلاص</label>
  <div class="cta"><button onclick="addInst()">إضافة</button></div>`);
 }
 function addInst(){
- const n=($('#i1').value||'').trim(),a=+$('#i2').value,c=+$('#i3').value,now=$('#i7').checked;
- let p=(+$('#i4').value||0)+(now?1:0);
+ const n=($('#i1').value||'').trim(),a=nv('i2'),c=nv('i3'),now=$('#i7').checked;
+ let p=(nv('i4')||0)+(now?1:0);
  if(!n||!(a>0)||!(c>0)||p>c)return toast('راجع البيانات');
- S.inst.push({id:uid(),name:n,amt:a,n:c,paid:p,day:Math.min(31,Math.max(1,+$('#i5').value||1)),acct:$('#i6').value,last:now?mk(new Date()):prevK(mk(new Date()))});
+ S.inst.push({id:uid(),name:n,amt:a,n:c,paid:p,day:Math.min(31,Math.max(1,nv('i5')||1)),acct:$('#i6').value,last:now?mk(new Date()):prevK(mk(new Date()))});
  runRec();closeS();render();toast('تمت إضافة القسط');
 }
 function delInst(i){if(!confirm('حذف القسط؟'))return;S.inst.splice(i,1);save();render()}
 /* ---------- goals ---------- */
 const goalForm=()=>sheet('هدف جديد',`<div class="flab">اسم الهدف</div><div class="field"><input id="gn" placeholder="مثلاً: لابتوب"></div>
- <div class="flab">المبلغ المستهدف</div><div class="field">${ico('i-cur')}<input id="gt" type="number" inputmode="decimal"></div>
- <div class="flab">المدخر لحد دلوقتي</div><div class="field"><input id="gs" type="number" inputmode="decimal" value="0"></div>
+ <div class="flab">المبلغ المستهدف</div><div class="field">${ico('i-cur')}<input id="gt" type="text" inputmode="decimal" data-num></div>
+ <div class="flab">المدخر لحد دلوقتي</div><div class="field"><input id="gs" type="text" inputmode="decimal" data-num value="0"></div>
  <div class="cta"><button onclick="addGoal()">إضافة</button></div>`);
-function addGoal(){const n=($('#gn').value||'').trim(),t=+$('#gt').value;if(!n||!(t>0))return toast('راجع البيانات');S.goals.push({n,target:t,saved:+$('#gs').value||0});save();closeS();render()}
+function addGoal(){const n=($('#gn').value||'').trim(),t=nv('gt');if(!n||!(t>0))return toast('راجع البيانات');S.goals.push({n,target:t,saved:nv('gs')||0});save();closeS();render()}
 function goalAdd(i){const v=+prompt('المبلغ اللي هتضيفه؟');if(v>0){S.goals[i].saved+=v;save();render()}}
 function delGoal(i){if(!confirm('حذف الهدف؟'))return;S.goals.splice(i,1);save();render()}
 /* ---------- plans ---------- */
@@ -995,15 +1026,15 @@ function planCalc(P){
 }
 const planForm=()=>sheet('خطة جديدة',`<div class="flab">اسم الخطة</div><div class="field"><input id="pn" placeholder="مثلاً: الجواز"></div>
  <div class="flab">تاريخ الموعد</div><div class="field">${ico('i-cal')}<input id="pd2" type="date"></div>
- <div class="two"><div><div class="flab">المرتب المتوقع</div><div class="field"><input id="ps" type="number" inputmode="decimal" placeholder="من بياناتك"></div></div>
- <div><div class="flab">المعيشة الشهرية</div><div class="field"><input id="pl" type="number" inputmode="decimal" placeholder="من بياناتك"></div></div></div>
+ <div class="two"><div><div class="flab">المرتب المتوقع</div><div class="field"><input id="ps" type="text" inputmode="decimal" data-num placeholder="من بياناتك"></div></div>
+ <div><div class="flab">المعيشة الشهرية</div><div class="field"><input id="pl" type="text" inputmode="decimal" data-num placeholder="من بياناتك"></div></div></div>
  <label class="ck"><input type="checkbox" id="pt2" checked> ضيف بنود جاهزة للجواز</label>
  <div class="cta"><button onclick="addPlan()">إنشاء</button></div>`);
 function addPlan(){
  const n=($('#pn').value||'').trim(),d=$('#pd2').value;
  if(!n||!d||d<=today())return toast('اكتب الاسم وتاريخ جاي');
  const it=$('#pt2').checked?['الشقة / الإيجار','التشطيب','الأثاث والأجهزة','الشبكة والذهب','المهر / القايمة','الفرح والقاعة','فستان وبدلة','التصوير','شهر العسل','أخرى'].map(n=>({n,a:0})):[];
- S.plans.push({id:uid(),name:n,date:d,sal:+$('#ps').value||0,liv:+$('#pl').value||0,items:it});
+ S.plans.push({id:uid(),name:n,date:d,sal:nv('ps')||0,liv:nv('pl')||0,items:it});
  save();closeS();render();toast('اتعملت — حط تكلفة كل بند');
 }
 const delPlan=i=>{if(confirm('حذف الخطة؟')){S.plans.splice(i,1);save();render()}};
