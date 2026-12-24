@@ -442,6 +442,8 @@ function home(){
  S.jam.filter(x=>mdiff(mk(new Date()),x.start)+1===x.turn&&!x.gotK).forEach(x=>notes.push({i:'i-users',t:`حان دورك: ${esc(x.name)}`,a:`onclick="pt='jam';go('plan')"`}));
  const an2=((S.autoLog&&S.autoLog.ids)||[]).filter(id=>S.records.some(r=>r.id===id)).length;
  if(an2)notes.push({i:'i-repeat',t:`سجلت ${fmt(an2)} حركة متكررة تلقائيًا`,a:`onclick="go('tx')"`});
+ const dr=recDrift()[0];
+ if(dr)notes.unshift({i:'i-repeat',t:`«${esc(dr.x.title||dr.x.category)}» آخر مرة بـ ${money(dr.last)} بدل ${money(dr.x.amount)} · اضغط للتحديث`,a:`onclick="recBump(${dr.i})"`});
  if(!salaryIn(mk(new Date()))&&payDay()&&cf.cur)notes.push({i:'i-cash',t:`لسه ماسجلتش مرتب الشهر ده`,a:`onclick="txForm({type:'income',category:'راتب'})"`});
  const lastBk=S.lastBk||S.firstUse||Date.now();
  if(S.records.length>10&&Date.now()-lastBk>6048e5)notes.push({i:'i-save',t:`عدّى أسبوع من آخر نسخة احتياطية`,a:`onclick="setSheet()"`});
@@ -459,7 +461,7 @@ function home(){
   ${bud?`<div class="bar ${ex>bud?'over':''}"><i style="width:${pct}%"></i></div><div class="barlab"><span>${fmt(pct)}٪ من الميزانية</span><span>${ex>bud?'تجاوزت '+money(ex-bud):'فاضل '+money(bud-ex)}</span></div>`:`<div class="barlab"><span>لسه محددتش ميزانية الشهر</span><a onclick="budgetSheet()" style="color:#F2CB78;font-weight:700">حددها</a></div>`}
  </div>
  <div class="accs">${S.accts.map(a=>`<div class="acc" onclick="acctsSheet()" style="cursor:pointer"><small>${ico(acctIcon(a.n))}${esc(a.n)}</small><b class="${bal(a.id)<0?'neg':''}">${fmt(bal(a.id))}</b></div>`).join('')}</div>
- ${notes.length?notes.slice(0,2).map(n=>`<div class="note" ${n.a} style="cursor:pointer;margin-top:10px">${ico(n.i)}<div>${n.t}</div></div>`).join(''):''}
+ ${notes.length?notes.slice(0,3).map(n=>`<div class="note" ${n.a} style="cursor:pointer;margin-top:10px">${ico(n.i)}<div>${n.t}</div></div>`).join(''):''}
  <div class="sh"><h2>سجّل بسرعة</h2></div>
  <div class="tiles">
   <button class="tile dark" onclick="txForm({type:'expense'})"><div class="ic">${ico('i-plus')}</div><span>مصروف</span></button>
@@ -583,8 +585,8 @@ function plansPage(){
 function recPage(){
  return `<button class="pri" style="margin:0 0 10px" onclick="txForm()">＋ حركة (واختار: تتكرر كل شهر)</button>
  <div class="card">${S.rec.length?S.rec.map((x,i)=>`<div class="item"><div class="top"><b>${ico(catIcon(x.category))} ${esc(x.title||x.category)}</b><b>${money(x.amount)}</b></div>
-  <small>${esc(an(x.acct))} · يوم ${fmt(x.day)} من كل شهر</small>
-  <div class="acts"><button class="danger" onclick="delRec(${i})">إيقاف</button></div></div>`).join(''):`<div class="empty">${ico('i-repeat')}<div>مفيش حركات متكررة</div></div>`}</div>`;
+  <small>${esc(an(x.acct))} · يوم ${fmt(x.day)} من كل شهر${recLast(x)&&Math.abs(+recLast(x).amount-+x.amount)>=1?` · آخر مرة ${money(recLast(x).amount)}`:''}</small>
+  <div class="acts">${recLast(x)&&Math.abs(+recLast(x).amount-+x.amount)>=1?`<button onclick="recBump(${i})">حدّث لـ ${money(recLast(x).amount)}</button>`:''}<button class="danger" onclick="delRec(${i})">إيقاف</button></div></div>`).join(''):`<div class="empty">${ico('i-repeat')}<div>مفيش حركات متكررة</div></div>`}</div>`;
 }
 /* ---------- stats ---------- */
 let statRange='m';
@@ -592,6 +594,16 @@ function statList(){
  if(statRange==='m')return{list:ML(sel),label:mname()+(rl()?' · '+rl():''),k:sel};
  if(statRange==='q'){const g=[rng(mshift(sel,-2))[0],rng(sel)[1]];return{list:S.records.filter(r=>inR(r,g)),label:'آخر ٣ شهور',k:sel}}
  const y=sel.slice(0,4);return{list:S.records.filter(r=>r.date>=y+'-01-01'&&r.date<=y+'-12-31'),label:'سنة '+y,k:sel};
+}
+function prevPeriodList(){
+ if(statRange==='m')return ML(prevK(sel));
+ if(statRange==='q'){const a=mshift(sel,-5),b=mshift(sel,-3);const g=[rng(a)[0],rng(b)[1]];return S.records.filter(r=>inR(r,g))}
+ const y=(+sel.slice(0,4))-1;return S.records.filter(r=>r.date>=y+'-01-01'&&r.date<=y+'-12-31');
+}
+function catCmp(){
+ const L=statList().list,P=prevPeriodList(),cur=catTot(L),pr=catTot(P);
+ const pm={};pr.forEach(([n,v])=>pm[n]=+v);
+ return cur.slice(0,6).map(([n,v])=>({n,v,prev:pm[n]||0,pct:pm[n]?Math.round((v-pm[n])/pm[n]*100):null}));
 }
 function stats(){
  const {list:L,label}=statList(),tot=sum(L,'expense'),ct=catTot(L),mx=ct[0]?ct[0][1]:1;
@@ -621,6 +633,9 @@ function stats(){
    <text x="21" y="24.6" text-anchor="middle" font-size="2.4" fill="#5A6C64">إجمالي المصروف</text></svg>
   <div class="legend">${ct.slice(0,6).map(([n,v],i)=>`<div class="leg"><span class="d" style="background:${COL[i%9]}"></span><span class="nm">${esc(n)}</span><b>${fmt(v)}</b></div>`).join('')}</div>
  </div>`:`<div class="empty">${ico('i-chart')}<div>مفيش مصروفات في الفترة دي</div></div>`}</div>
+ ${(()=>{const C=catCmp();if(!C.length)return'';
+  return `<div class="sh"><h2>مقارنة بالفترة اللي فاتت</h2></div>
+ <div class="card" style="padding:4px 15px 8px">${C.map(c=>`<div class="row" style="padding:11px 0"><div class="ic">${ico(catIcon(c.n))}</div><div class="tx"><b>${esc(c.n)}</b><small>${c.prev?'الفترة اللي فاتت '+money(c.prev):'كان مفيش صرف هنا'}</small></div><div class="amt" style="text-align:left"><div>${fmt(c.v)}</div><small style="font-size:10.5px;font-weight:700;color:${c.pct===null?'#94A59D':c.pct>0?'#C4484B':'#0F5C45'}">${c.pct===null?'جديد':c.pct>0?'أكتر '+fmt(c.pct)+'٪':c.pct<0?'أقل '+fmt(Math.abs(c.pct))+'٪':'زي ما هو'}</small></div></div>`).join('')}</div>`})()}
  <div class="sh"><h2>آخر ٦ شهور</h2><span style="font-size:10.5px;color:var(--ink3);display:flex;align-items:center;gap:9px"><span style="display:flex;align-items:center;gap:4px"><i style="width:7px;height:7px;border-radius:9px;background:#0F5C45;display:block"></i>دخل</span><span style="display:flex;align-items:center;gap:4px"><i style="width:7px;height:7px;border-radius:9px;background:#D9A441;display:block"></i>مصروف</span></span></div>
  <div class="card" style="padding:14px 14px 6px"><svg viewBox="0 0 300 122" width="100%">${bars}</svg></div>
  <div class="sh"><h2>ملاحظات</h2></div>
@@ -1039,6 +1054,14 @@ function yearSheet(y){
  <div class="card">${R.map(([n,a,b])=>`<div class="row"><div class="tx"><b>${n}</b><small>${fmt(a)} / ${fmt(b)}</small></div><div class="amt ${a-b<0?'neg':'pos'}">${fmt(a-b)}</div></div>`).join('')}</div>
  <div class="flab">أكبر الفئات</div>
  <div class="card">${catTot(L).slice(0,6).map(([n,v])=>`<div class="row"><div class="ic">${ico(catIcon(n))}</div><div class="tx"><b>${esc(n)}</b></div><div class="amt">${fmt(v)}</div></div>`).join('')||'<div class="empty">مفيش بيانات</div>'}</div>`);
+}
+/* ---------- recurring price drift ---------- */
+function recLast(x){const L=S.records.filter(r=>r.src&&r.src.k==='rec'&&r.src.id===x.id).sort((a,b)=>String(a.date).localeCompare(String(b.date)));return L.length?L[L.length-1]:null}
+function recDrift(){const o=[];S.rec.forEach((x,i)=>{const r=recLast(x);if(r&&Math.abs(+r.amount-+x.amount)>=1)o.push({i,x,last:+r.amount})});return o}
+function recBump(i){
+ const x=S.rec[i];if(!x)return;const r=recLast(x);if(!r)return;
+ const before=+x.amount;x.amount=+r.amount;save();render();
+ toast('التكرار بقى '+money(x.amount),()=>{x.amount=before;save();render();toast('رجع زي ما كان')});
 }
 /* ---------- recurring ---------- */
 function runRec(){
