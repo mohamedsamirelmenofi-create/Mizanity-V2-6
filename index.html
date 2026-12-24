@@ -89,13 +89,14 @@ nav .plus svg{width:23px;height:23px;stroke:#fff;stroke-width:2.3}
 .seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(12,31,25,.13)}
 .amtbig{text-align:center;padding:14px 0 8px}
 .amtbig input{width:100%;border:0;background:none;font-size:40px;font-weight:700;letter-spacing:-2px;text-align:center;padding:0;outline:none;-moz-appearance:textfield;appearance:textfield}
-.amtbig input::placeholder{color:var(--ink3)}
+.amtbig input::placeholder{color:var(--ink3);font-size:20px;font-weight:600;letter-spacing:0}
 .amtbig input::-webkit-outer-spin-button,.amtbig input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 input[type=date]::-webkit-calendar-picker-indicator{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 input[type=month]::-webkit-calendar-picker-indicator{opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
 .field{position:relative}
 .amtbig .cur{font-size:15px;font-weight:600;color:var(--ink3);margin-top:-4px}
 .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:2px 0 4px}
+.grid4>.cat:last-child:nth-child(4n+1){grid-column:1/-1}
 .cat{border-radius:16px;background:var(--surface2);padding:9px 2px 7px;text-align:center;font-size:10.5px;font-weight:600;color:var(--ink2);border:0}
 .cat .e{display:grid;place-items:center;height:24px;margin-bottom:3px}
 .cat .e svg{width:19px;height:19px}
@@ -603,7 +604,7 @@ function txForm(e){
  const bud=S.cb[cur]||0,spent=catSpend(ML(sel),cur);
  sheet(e.id?'تعديل حركة':'حركة جديدة',`
  <div class="seg">${[['expense','مصروف'],['income','دخل'],['transfer','تحويل']].map(([k,l])=>`<button class="${t===k?'on':''}" onclick="txForm({...rd(),type:'${k}',id:'${e.id||''}',to:'${e.to||''}',category:''})">${l}</button>`).join('')}</div>
- <div class="amtbig"><input id="fa" type="number" inputmode="decimal" enterkeyhint="done" placeholder="٠" value="${e.amount||''}"><div class="cur">${esc(S.cur)}</div></div>
+ <div class="amtbig"><input id="fa" type="number" inputmode="decimal" enterkeyhint="done" placeholder="اكتب المبلغ" value="${e.amount||''}"><div class="cur">${esc(S.cur)}</div></div>
  ${T?'':`<input type="hidden" id="fc" value="${esc(cur)}"><div class="flab">الفئة</div><div class="grid4">${chips}</div>`}
  ${t==='expense'&&bud?`<div class="hintbox">${ico('i-bolt')}<span>${spent>=bud?'تجاوزت ميزانية '+esc(cur)+' بـ '+money(spent-bud):'فاضل في ميزانية '+esc(cur)+' <b>'+money(bud-spent)+'</b> من '+money(bud)}</span></div>`:''}
  <div class="flab">${T?'من حساب':'الحساب'}</div>
