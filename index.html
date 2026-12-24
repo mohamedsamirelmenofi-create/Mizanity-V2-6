@@ -127,7 +127,10 @@ input[type=month]::-webkit-calendar-picker-indicator{opacity:0;position:absolute
 /* lists */
 .item{padding:12px 0;border-bottom:1px solid var(--line)}
 .item:last-child{border:0}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .item .top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.item .top b,.card>.top b{min-width:0;flex:1;overflow:hidden}
+.item .top a,.card>.top a{flex:none;display:flex}
 .item .top b{font-size:13.5px}
 .item small{color:var(--ink2);font-size:11px;display:block;margin-top:2px;line-height:1.6}
 .acts{display:flex;gap:8px;margin-top:8px}
@@ -376,7 +379,7 @@ function home(){
  const pct=bud?Math.min(100,Math.round(ex/bud*100)):0;
  const notes=[];
  if(cf.cur&&!S.records.some(r=>r.date===today()))notes.push({i:'i-bell',t:`لسه ماسجلتش حاجة النهارده`,a:`onclick="txForm()"`});
- S.jam.filter(x=>mdiff(mk(new Date()),x.start)+1===x.turn&&!x.gotK).forEach(x=>notes.push({i:'i-users',t:`دورك في جمعية ${esc(x.name)} الشهر ده`,a:`onclick="pt='jam';go('plan')"`}));
+ S.jam.filter(x=>mdiff(mk(new Date()),x.start)+1===x.turn&&!x.gotK).forEach(x=>notes.push({i:'i-users',t:`حان دورك: ${esc(x.name)}`,a:`onclick="pt='jam';go('plan')"`}));
  const an2=((S.autoLog&&S.autoLog.ids)||[]).filter(id=>S.records.some(r=>r.id===id)).length;
  if(an2)notes.push({i:'i-repeat',t:`سجلت ${fmt(an2)} حركة متكررة تلقائيًا`,a:`onclick="go('tx')"`});
  if(!salaryIn(mk(new Date()))&&payDay()&&cf.cur)notes.push({i:'i-cash',t:`لسه ماسجلتش مرتب الشهر ده`,a:`onclick="txForm({type:'income',category:'راتب'})"`});
