@@ -742,7 +742,7 @@ function txForm(e){
  ${t==='expense'?`<div id="spwrap">${splitHTML(e)}</div>`:''}`}
  ${t==='expense'&&bud?`<div class="hintbox">${ico('i-bolt')}<span>${spent>=bud?'تجاوزت ميزانية '+esc(cur)+' بـ '+money(spent-bud):'فاضل في ميزانية '+esc(cur)+' <b>'+money(bud-spent)+'</b> من '+money(bud)}</span></div>`:''}
  <div class="flab">${T?'من حساب':'الحساب'}</div>
- <div class="pills">${S.accts.map(a=>`<button class="pill ${(e.acct||S.lastAcct||S.accts[0].id)===a.id?'on':''}" data-a="${a.id}" onclick="pickAcct(this)">${esc(a.n)}</button>`).join('')}</div>
+ <div class="pills" data-hid="fx">${S.accts.map(a=>`<button class="pill ${(e.acct||S.lastAcct||S.accts[0].id)===a.id?'on':''}" data-a="${a.id}" onclick="pickAcct(this)">${esc(a.n)}</button>`).join('')}</div>
  ${T?`<div class="flab">إلى حساب</div><div class="pills">${S.accts.map(a=>`<button class="pill ${e.to===a.id?'on':''}" data-a="${a.id}" onclick="pickTo(this)">${esc(a.n)}</button>`).join('')}</div>`:''}
  <input type="hidden" id="fx" value="${e.acct||S.lastAcct||S.accts[0].id}">
  ${T?'':''}
@@ -793,7 +793,11 @@ function splitCalc(){
 }
 function amtHint(el){const p=el.closest('.amtbig');if(p)p.classList.toggle('has-val',el.value.trim()!=='')}
 function pickCat(el){const c=el.getAttribute('data-cat'),h=$('#fc');if(h)h.value=c;$$('.cat').forEach(b=>b.classList.toggle('on',b===el))}
-function pickAcct(el){$('#fx').value=el.getAttribute('data-a');[...el.parentElement.querySelectorAll('.pill')].forEach(b=>b.classList.toggle('on',b===el))}
+function pickAcct(el){
+ const box=el.closest('.pills'),hid=(box&&box.getAttribute('data-hid'))||'fx',f=$('#'+hid);
+ if(f)f.value=el.getAttribute('data-a');
+ if(box)[...box.querySelectorAll('.pill')].forEach(b=>b.classList.toggle('on',b===el));
+}
 function pickTo(el){[...el.parentElement.querySelectorAll('.pill')].forEach(b=>b.classList.toggle('on',b===el));window._to=el.getAttribute('data-a')}
 function togOpt(el){el.dataset.on=el.dataset.on==='1'?'0':'1';el.classList.toggle('on',el.dataset.on==='1')}
 const cl=(t,e)=>{const l=t==='income'?IC:S.cats.map(c=>c.n);return e.category&&e.category!=='تحويل'&&!l.includes(e.category)?[...l,e.category]:l};
@@ -827,9 +831,12 @@ const edit=id=>txForm(S.records.find(r=>r.id===id));
 function delTx(id){
  const r=S.records.find(x=>x.id===id);if(!r)return;
  const i=S.records.indexOf(r);S.records=S.records.filter(x=>x.id!==id);
- const s=srcOf(r);if(s){if(r.src.k==='rec')s.last=prevK(r.mk||s.last);else{s.paid=Math.max(0,s.paid-1);s.last=prevK(r.mk||s.last)}}
+ const s=srcOf(r);
+ if(s&&r.mk){s.skip=[...new Set([...(s.skip||[]),r.mk])];if(r.src.k==='inst')s.paid=Math.max(0,s.paid-1);if(!s.last||s.last<r.mk)s.last=r.mk}
  save();closeS();render();
- toast('اتحذفت',()=>{S.records.splice(i,0,r);const s2=srcOf(r);if(s2){if(r.src.k==='rec')s2.last=r.mk||s2.last;else{s2.paid++;s2.last=r.mk||s2.last}}save();render()});
+ toast('اتحذفت',()=>{S.records.splice(i,0,r);const s2=srcOf(r);
+  if(s2&&r.mk){s2.skip=(s2.skip||[]).filter(k=>k!==r.mk);if(r.src.k==='inst')s2.paid++;if(!s2.last||s2.last<r.mk)s2.last=r.mk}
+  save();render()});
 }
 function srcOf(r){return r&&r.src?(r.src.k==='rec'?S.rec.find(x=>x.id===r.src.id):S.inst.find(x=>x.id===r.src.id)):null}
 /* ---------- budgets / cats / accounts ---------- */
@@ -891,7 +898,7 @@ function debtForm(){
  <div class="flab">النوع</div><div class="pills"><button class="pill on" data-d="لي" onclick="pickDir(this)">ليا عند حد</button><button class="pill" data-d="عليا" onclick="pickDir(this)">عليا لحد</button></div>
  <div class="flab">موعد السداد</div><div class="field">${ico('i-cal')}<input id="du" type="date"></div>
  <label class="ck"><input type="checkbox" id="dr"> الفلوس خرجت/دخلت حسابك فعلاً</label>
- <div class="flab">الحساب</div><div class="pills">${S.accts.map((a,i)=>`<button class="pill ${i===0?'on':''}" data-a="${a.id}" onclick="pickAcct(this)">${esc(a.n)}</button>`).join('')}</div>
+ <div class="flab">الحساب</div><div class="pills" data-hid="dx">${S.accts.map((a,i)=>`<button class="pill ${i===0?'on':''}" data-a="${a.id}" onclick="pickAcct(this)">${esc(a.n)}</button>`).join('')}</div>
  <input type="hidden" id="dx" value="${S.accts[0].id}">
  <div class="cta"><button onclick="saveDebt()">حفظ</button></div>`);
 }
@@ -915,6 +922,8 @@ function paySheet(i){
 function doPay(i){
  const d=S.debts[i];if(!d)return;const v=nv('pv'),ac=$('#pa').value,rc=$('#pr').checked;
  if(!(v>0))return toast('اكتب المبلغ');
+ const r=rem(d);
+ if(v>r+0.005)return toast('المتبقي على الدين '+money(r)+' بس');
  const before=JSON.stringify(S);
  d.paidAmt=Math.min(d.amount,(d.paidAmt||0)+v);if(rem(d)<=0)d.paid=true;
  if(rc)S.records.push({id:uid(),type:d.dir==='لي'?'income':'expense',x:1,amount:v,category:'ديون',title:(d.dir==='لي'?'سداد من ':'سداد لـ ')+d.who,acct:ac,date:today(),created:Date.now()});
@@ -930,7 +939,7 @@ function jamForm(){
  <div class="two"><div><div class="flab">عدد الشهور</div><div class="field"><input id="j3" type="text" inputmode="decimal" data-num placeholder="10"></div></div>
  <div><div class="flab">دورك في الشهر رقم</div><div class="field"><input id="j4" type="text" inputmode="decimal" data-num placeholder="1"></div></div></div>
  <div class="flab">شهر البداية</div><div class="field">${ico('i-cal')}<input id="j5" type="month" value="${mk(new Date())}"></div>
- <div class="flab">الحساب</div><div class="pills">${S.accts.map((a,i)=>`<button class="pill ${i===0?'on':''}" data-a="${a.id}" onclick="pickAcct(this)">${esc(a.n)}</button>`).join('')}</div>
+ <div class="flab">الحساب</div><div class="pills" data-hid="j6">${S.accts.map((a,i)=>`<button class="pill ${i===0?'on':''}" data-a="${a.id}" onclick="pickAcct(this)">${esc(a.n)}</button>`).join('')}</div>
  <input type="hidden" id="j6" value="${S.accts[0].id}">
  <label class="ck"><input type="checkbox" id="j7" checked> دفعت الشهور اللي فاتت (من غير ما تتسجل حركات)</label>
  <label class="ck"><input type="checkbox" id="j8"> استلمت دوري بالفعل</label>
@@ -971,7 +980,7 @@ function instForm(){
  <div><div class="flab">عدد الأقساط</div><div class="field"><input id="i3" type="text" inputmode="decimal" data-num></div></div></div>
  <div class="two"><div><div class="flab">اتدفع قبل كده</div><div class="field"><input id="i4" type="text" inputmode="decimal" data-num value="0"></div></div>
  <div><div class="flab">يوم الدفع</div><div class="field"><input id="i5" type="text" inputmode="decimal" data-num min="1" max="31" value="1"></div></div></div>
- <div class="flab">الحساب</div><div class="pills">${S.accts.map((a,i)=>`<button class="pill ${i===0?'on':''}" data-a="${a.id}" onclick="pickAcct(this)">${esc(a.n)}</button>`).join('')}</div>
+ <div class="flab">الحساب</div><div class="pills" data-hid="i6">${S.accts.map((a,i)=>`<button class="pill ${i===0?'on':''}" data-a="${a.id}" onclick="pickAcct(this)">${esc(a.n)}</button>`).join('')}</div>
  <input type="hidden" id="i6" value="${S.accts[0].id}">
  <label class="ck"><input type="checkbox" id="i7"> قسط الشهر ده اتدفع خلاص</label>
  <div class="cta"><button onclick="addInst()">إضافة</button></div>`);
@@ -1176,11 +1185,15 @@ function runRec(){
  const cur=mk(new Date()),t=today(),added=[];
  S.rec.forEach(x=>{if(!x.last)x.last=cur;let[y,m]=x.last.split('-').map(Number);let g=0;
   for(;;){if(g++>24)break;m++;if(m>12){m=1;y++}const k=y+'-'+pad(m);if(k>cur)break;
+   if((x.skip||[]).includes(k)){x.last=k;continue}
    const d=k+'-'+pad(clampDay(k,x.day));if(d>t)break;
+   if(S.records.some(r=>r.src&&r.src.k==='rec'&&r.src.id===x.id&&r.mk===k)){x.last=k;continue}
    const id=uid();S.records.push({id,type:x.type,amount:x.amount,category:x.category,title:x.title,acct:x.acct,date:d,created:Date.now(),auto:1,src:{k:'rec',id:x.id},mk:k});added.push(id);x.last=k}});
  S.inst.forEach(x=>{if(!x.last)x.last=prevK(cur);let[y,m]=x.last.split('-').map(Number);let g=0;
   while(x.paid<x.n){if(g++>24)break;m++;if(m>12){m=1;y++}const k=y+'-'+pad(m);if(k>cur)break;
+   if((x.skip||[]).includes(k)){x.last=k;continue}
    const d=k+'-'+pad(clampDay(k,x.day));if(d>t)break;
+   if(S.records.some(r=>r.src&&r.src.k==='inst'&&r.src.id===x.id&&r.mk===k)){x.last=k;continue}
    const id=uid();S.records.push({id,type:'expense',amount:x.amt,category:'أقساط',title:x.name+' ('+(x.paid+1)+'/'+x.n+')',acct:x.acct,date:d,created:Date.now(),auto:1,src:{k:'inst',id:x.id},mk:k});added.push(id);x.paid++;x.last=k}});
  if(added.length)S.autoLog={t:Date.now(),ids:added};
  save();
@@ -1189,7 +1202,8 @@ function undoAuto(){
  const L=(S.autoLog&&S.autoLog.ids)||[];
  L.forEach(id=>{const r=S.records.find(x=>x.id===id);if(!r)return;
   S.records=S.records.filter(x=>x.id!==id);
-  const s=srcOf(r);if(s){if(r.src.k==='rec')s.last=prevK(r.mk||s.last);else{s.paid=Math.max(0,s.paid-1);s.last=prevK(r.mk||s.last)}}});
+  const s=srcOf(r);
+  if(s&&r.mk){s.skip=[...new Set([...(s.skip||[]),r.mk])];if(r.src.k==='inst')s.paid=Math.max(0,s.paid-1);if(!s.last||s.last<r.mk)s.last=r.mk}});
  S.autoLog=null;save();render();toast('اتشالت الحركات التلقائية');
 }
 /* ---------- csv ---------- */
@@ -1216,7 +1230,11 @@ function csvImport(text){
  const head=rows[0].map(h=>h.trim()),idx=n=>head.indexOf(n);
  const iDate=idx('التاريخ'),iType=idx('النوع'),iCat=idx('الفئة'),iAmt=idx('المبلغ'),iAcc=idx('الحساب'),iTo=idx('إلى حساب'),iNote=idx('ملاحظة'),iX=idx('خارج الشهر'),iId=idx('المعرّف');
  if(iDate<0||iAmt<0)return toast('الملف مش بتنسيق ميزانيتي');
- const accId=n=>{const a=S.accts.find(x=>x.n===n);return a?a.id:S.accts[0].id};
+ const fresh=[];let madeAcc=0;
+ const accId=n=>{n=(n||'').trim();if(!n)return null;
+  let a=S.accts.find(x=>x.n===n);if(!a)a=fresh.find(x=>x.n===n);
+  if(!a){a={id:uid(),n,open:0};fresh.push(a);madeAcc++}
+  return a.id};
  const have=new Set(S.records.map(r=>r.id));
  let add=0,skip=0,bad=0;const out=[];
  for(let i=1;i<rows.length;i++){const r=rows[i];if(!r||!r.length)continue;
@@ -1224,13 +1242,17 @@ function csvImport(text){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(date)||!(amt>0)){bad++;continue}
   const id=(iId>=0&&(r[iId]||'').trim())||'';
   if(id&&have.has(id)){skip++;continue}
-  const type=(r[iType]||'expense').trim();
-  out.push({id:id||uid(),type:['income','expense','transfer'].includes(type)?type:'expense',amount:amt,category:(r[iCat]||'').trim()||'أخرى',acct:accId((r[iAcc]||'').trim()),to:iTo>=0&&(r[iTo]||'').trim()?accId((r[iTo]||'').trim()):undefined,title:iNote>=0?(r[iNote]||'').trim():'',x:iX>=0&&(r[iX]||'').trim()==='1'?1:0,date,created:Date.now()+i});
+  const type=(r[iType]||'expense').trim(),ty=['income','expense','transfer','refund'].includes(type)?type:'expense';
+  const ac=accId((r[iAcc]||'').trim());if(!ac){bad++;continue}
+  let to;
+  if(ty==='transfer'){to=accId((r[iTo]||'').trim());if(!to||to===ac){bad++;continue}}
+  out.push({id:id||uid(),type:ty,amount:amt,category:(r[iCat]||'').trim()||'أخرى',acct:ac,to,title:iNote>=0?(r[iNote]||'').trim():'',x:(iX>=0&&(r[iX]||'').trim()==='1'&&ty!=='transfer'&&ty!=='refund')?1:0,date,created:Date.now()+i});
   add++;
  }
  if(!add)return toast(skip?('مفيش جديد — '+skip+' حركة موجودة بالفعل'):'مفيش حركة صالحة في الملف');
  if(!confirm('هيتم إضافة '+add+' حركة'+(skip?' ('+skip+' موجودة هتتخطى)':'')+(bad?' و'+bad+' سطر مش مفهوم':'')+'. متأكد؟'))return;
- snap();S.records.push(...out);save();closeS();render();toast('اتضافت '+add+' حركة');
+ snap();if(fresh.length)S.accts.push(...fresh);S.records.push(...out);save();closeS();render();
+ toast('اتضافت '+add+' حركة'+(bad?' · '+bad+' سطر اتخطى':'')+(fresh.length?' · حسابات جديدة: '+fresh.map(a=>a.n).join('، '):''));
 }
 function csvSheet(){
  sheet('CSV / Excel',`<div class="lead">التصدير والاستيراد بنفس التنسيق. كل حركة ليها معرّف، فلو استوردت نفس الملف تاني مش هتتكرر ومش هيحصل فرق في الأرصدة.</div>
