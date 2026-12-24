@@ -412,7 +412,7 @@ function upcoming(){
  const g=rng(sel),t=today(),o=[];
  S.inst.forEach(x=>{if(x.paid<x.n){const k=nextK(x.last||prevK(mk(new Date())));const d=k+'-'+pad(clampDay(k,x.day));if(d>t&&d<=g[1])o.push({d,l:x.name,i:'i-cal',a:+x.amt})}});
  S.rec.filter(x=>x.type==='expense').forEach(x=>{const k=nextK(x.last||mk(new Date()));const d=k+'-'+pad(clampDay(k,x.day));if(d>t&&d<=g[1])o.push({d,l:x.title||x.category,i:'i-repeat',a:+x.amount})});
- S.debts.filter(d=>!d.paid&&d.dir==='عليا'&&d.due&&d.due<=g[1]).forEach(d=>o.push({d:d.due<t?t:d.due,l:d.who,i:'i-arrow-r',a:rem(d)}));
+ S.debts.forEach((d,ix)=>{if(!d.paid&&d.dir==='عليا'&&d.due&&d.due<=g[1])o.push({d:d.due<t?t:d.due,l:d.who,i:'i-arrow-r',a:rem(d),t:ix})});
  S.jam.forEach(x=>{for(let q=0;q<x.n;q++){const k=mshift(x.start,q);if(k<mk(new Date())||k>g[1].slice(0,7))continue;if(!x.pays[k])o.push({d:k===mk(new Date())?t:k+'-01',l:x.name,i:'i-users',a:+x.amt})}});
  o.sort((a,b)=>a.d.localeCompare(b.d));
  return{items:o,tot:o.reduce((a,x)=>a+x.a,0)};
@@ -468,7 +468,7 @@ function home(){
   <button class="tile" onclick="repeatLast()"><div class="ic">${ico('i-repeat')}</div><span>كرر آخر</span></button>
  </div>
  <div class="sh"><h2>التزامات قادمة</h2><a onclick="pt='debts';go('plan')">الكل</a></div>
- <div class="card">${u.items.length?u.items.slice(0,3).map(x=>`<div class="row"><div class="ic">${ico(x.i)}</div><div class="tx"><b>${esc(x.l)}</b><small>${x.d===today()?'النهارده':fdShort(x.d)}</small></div><div class="amt">${fmt(x.a)}</div></div>`).join(''):`<div class="empty">${ico('i-target')}<div>مفيش التزامات قادمة في الدورة دي</div></div>`}</div>
+ <div class="card">${u.items.length?u.items.slice(0,3).map(x=>`<div class="row" ${x.t!=null?`role="button" tabindex="0" onclick="paySheet(${x.t})"`:''}><div class="ic">${ico(x.i)}</div><div class="tx"><b>${esc(x.l)}</b><small>${x.d===today()?'النهارده':fdShort(x.d)}${x.t!=null?' · اضغط للسداد':''}</small></div><div class="amt">${fmt(x.a)}</div></div>`).join(''):`<div class="empty">${ico('i-target')}<div>مفيش التزامات قادمة في الدورة دي</div></div>`}</div>
  <div class="sh"><h2>آخر الحركات</h2><a onclick="go('tx')">الكل</a></div>
  ${days.length?days.map(d=>{const rows=L.filter(r=>r.date===d).sort((a,b)=>(b.created||0)-(a.created||0));const tot=rows.filter(r=>r.type==='expense'&&!r.x).reduce((a,r)=>a+ +r.amount,0);
   return `<div class="daylab"><span>${d===today()?'اليوم':d===dAdd(today(),-1)?'أمس':fdShort(d)}</span><span>${tot?fmt(tot):''}</span></div><div class="card">${rows.map(txRow).join('')}</div>`}).join(''):`<div class="card"><div class="empty">${ico('i-tx')}<div>مفيش حركات في الدورة دي<br><a onclick="txForm()">سجّل أول حركة</a></div></div></div>`}`;
@@ -534,7 +534,7 @@ function debtsPage(){
  <div class="card">${S.debts.length?S.debts.map((d,i)=>`<div class="item">
    <div class="top"><b style="${d.paid?'text-decoration:line-through;opacity:.5':''}">${d.dir==='لي'?'ليا عند':'عليا لـ'} ${esc(d.who)}</b><b>${fmt(rem(d))}</b></div>
    <small>${d.paidAmt?'اتسدد '+money(d.paidAmt)+' من '+money(d.amount)+' · ':''}${d.due?(late(d)?'⚠️ متأخر · ':'الموعد: ')+fdLong(d.due):'بدون موعد'}</small>
-   <div class="acts"><button onclick="payDebt(${i})">تسجيل سداد</button><button onclick="toggleDebt(${i})">${d.paid?'رجّعه':'اتسدد كله'}</button><button class="danger" onclick="delDebt(${i})">حذف</button></div></div>`).join(''):`<div class="empty">${ico('i-arrow-r')}<div>مفيش ديون مسجلة</div></div>`}</div>`;
+   <div class="acts"><button onclick="paySheet(${i})">${d.paid?'سداد إضافي':'تسجيل سداد'}</button>${d.paid?`<button onclick="toggleDebt(${i})">رجّعه</button>`:''}<button class="danger" onclick="delDebt(${i})">حذف</button></div></div>`).join(''):`<div class="empty">${ico('i-arrow-r')}<div>مفيش ديون مسجلة</div></div>`}</div>`;
 }
 function jamPage(){
  return `<button class="pri" style="margin:0 0 10px" onclick="jamForm()">＋ جمعية جديدة</button>`+
@@ -653,6 +653,14 @@ function more(){
 function storageInfo(){try{const b=JSON.stringify(S).length;return fmt(Math.round(b/1024))+' ك.ب'}catch(e){return''}}
 /* ---------- ui helpers ---------- */
 let uf=null;
+/* Arabic-Indic keyboard digits -> latin in number fields */
+document.addEventListener('keydown',e=>{
+ const t=e.target;if(!t||t.tagName!=='INPUT'||t.type!=='number')return;
+ const k=e.key;if(k.length!==1)return;const ar='٠١٢٣٤٥٦٧٨٩'.indexOf(k),fa='۰۱۲۳۴۵۶۷۸۹'.indexOf(k);
+ const d=ar>=0?ar:fa>=0?fa:-1;if(d<0)return;
+ e.preventDefault();const el=t,st=el.selectionStart??el.value.length,en=el.selectionEnd??st;
+ el.value=el.value.slice(0,st)+d+el.value.slice(en);el.setSelectionRange(st+1,st+1);el.dispatchEvent(new Event('input',{bubbles:true}));
+});
 function toast(m,f){uf=f;const t=$('#toast');t.innerHTML=esc(m)+(f?'<a onclick="uf&&uf();uf=null;$(\'#toast\').style.display=\'none\'">تراجع</a>':'');t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>{t.style.display='none';uf=null},f?6000:2600)}
 function dl(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click()}
 function sheet(t,h){$('#shb').innerHTML=`<div class="grab"></div><div class="hd2"><h3>${t}</h3><button class="xbtn" onclick="closeS()" aria-label="إغلاق">${ico('i-x')}</button></div>${h}`;$('#sh').classList.add('show');$('#shb').scrollTop=0}
@@ -772,12 +780,23 @@ function saveDebt(){
  if($('#dr').checked)S.records.push({id:uid(),type:dir==='لي'?'expense':'income',x:1,amount:a,category:'ديون',title:(dir==='لي'?'سلفة لـ ':'استلاف من ')+w,acct:$('#dx').value,date:today(),created:Date.now()});
  save();closeS();render();toast('تمت إضافة الدين');
 }
-function payDebt(i){
- const d=S.debts[i],v=+prompt('المبلغ المسدد؟ (المتبقي '+rem(d)+')');
- if(!(v>0))return;
+function paySheet(i){
+ const d=S.debts[i];if(!d)return;const r=rem(d);
+ sheet('تسجيل سداد',
+ `<div class="lead">${esc(d.who)} · المتبقي ${money(r)} من ${money(d.amount)}</div>
+ <div class="flab">المبلغ المسدد</div><div class="field">${ico('i-cur')}<input id="pv" type="number" inputmode="decimal" placeholder="0" value="${r}"></div>
+ <div class="flab">من حساب</div><div class="field">${ico('i-cash')}<select id="pa">${aopt((d.acct)||S.accts[0].id)}</select></div>
+ <label class="ck"><input type="checkbox" id="pr" checked> سجّلها كحركة في الحساب</label>
+ <div class="cta"><button onclick="doPay(${i})">تأكيد السداد</button></div>`);
+}
+function doPay(i){
+ const d=S.debts[i];if(!d)return;const v=+$('#pv').value,ac=$('#pa').value,rc=$('#pr').checked;
+ if(!(v>0))return toast('اكتب المبلغ');
+ const before=JSON.stringify(S);
  d.paidAmt=Math.min(d.amount,(d.paidAmt||0)+v);if(rem(d)<=0)d.paid=true;
- if(confirm('تسجّل السداد كحركة على '+an(S.accts[0].id)+'؟'))S.records.push({id:uid(),type:d.dir==='لي'?'income':'expense',x:1,amount:v,category:'ديون',title:(d.dir==='لي'?'سداد من ':'سداد لـ ')+d.who,acct:S.accts[0].id,date:today(),created:Date.now()});
- save();render();
+ if(rc)S.records.push({id:uid(),type:d.dir==='لي'?'income':'expense',x:1,amount:v,category:'ديون',title:(d.dir==='لي'?'سداد من ':'سداد لـ ')+d.who,acct:ac,date:today(),created:Date.now()});
+ save();closeS();render();
+ toast('اتسجل سداد '+money(v),()=>{S=JSON.parse(before);save();render();toast('رجعت زي ما كانت')});
 }
 function toggleDebt(i){const d=S.debts[i];d.paid=!d.paid;d.paidAmt=d.paid?d.amount:0;save();render()}
 function delDebt(i){if(!confirm('حذف الدين؟'))return;S.debts.splice(i,1);save();render()}
