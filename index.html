@@ -384,6 +384,7 @@ const mname=()=>mlab(sel);
 function salaryRecs(){return S.records.filter(r=>r.type==='income'&&r.category==='راتب'&&!r.x).sort((a,b)=>a.date.localeCompare(b.date))}
 function payDay(){
  if(S.cyc===0)return 0;
+ if(S.payDay)return Math.min(31,Math.max(1,+S.payDay));
  const r=salaryRecs();if(!r.length)return 0;
  const days=r.slice(-3).map(x=>+x.date.slice(8)).sort((a,b)=>a-b);
  return days[Math.floor(days.length/2)]||0;
@@ -422,6 +423,8 @@ const sum=(l,t)=>{
  if(t==='expense')return l.filter(x=>!x.x&&(x.type==='expense'||x.type==='refund')).reduce((a,x)=>a+netOf(x),0);
  return l.filter(x=>x.type===t&&!x.x).reduce((a,x)=>a+ +x.amount,0);
 };
+const cbOf=(k,n)=>{const m=S.cbM&&S.cbM[k];if(m&&m[n]!=null)return +m[n];return +(S.cb[n]||0)};
+const cbSet=(k,n,v)=>{S.cbM=S.cbM||{};S.cbM[k]=S.cbM[k]||{};if(v>0)S.cbM[k][n]=v;else delete S.cbM[k][n]};
 const catSpend=(L,n)=>L.filter(x=>!x.x&&(x.type==='expense'||x.type==='refund')).reduce((a,x)=>a+partsOf(x).filter(p=>p.category===n).reduce((b,p)=>b+(x.type==='refund'?-Math.abs(+p.amount):+p.amount),0),0);
 const catTot=L=>{const m={};L.filter(x=>!x.x&&(x.type==='expense'||x.type==='refund')).forEach(x=>partsOf(x).forEach(p=>{const v=x.type==='refund'?-Math.abs(+p.amount):+p.amount;m[p.category]=(m[p.category]||0)+v}));return Object.entries(m).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1])};
 const an=id=>(S.accts.find(a=>a.id===id)||{n:'—'}).n;
@@ -467,7 +470,7 @@ function home(){
  const an2=((S.autoLog&&S.autoLog.ids)||[]).filter(id=>S.records.some(r=>r.id===id)).length;
  if(an2)notes.push({i:'i-repeat',t:`سجلت ${fmt(an2)} حركة متكررة تلقائيًا`,a:`onclick="go('tx')"`});
  const dr=recDrift()[0];
- if(dr)notes.unshift({i:'i-repeat',t:`«${esc(dr.x.title||dr.x.category)}» آخر مرة بـ ${money(dr.last)} بدل ${money(dr.x.amount)} · اضغط للتحديث`,a:`onclick="recBump(${dr.i})"`});
+ if(dr)notes.unshift({i:'i-repeat',t:`«${esc(dr.x.title||dr.x.category)}» آخر مرة بـ ${money(dr.last)} بدل ${money(dr.x.amount)}، اضغط للتحديث`,a:`onclick="recBump(${dr.i})"`});
  if(!salaryIn(mk(new Date()))&&payDay()&&cf.cur)notes.push({i:'i-cash',t:`لسه ماسجلتش مرتب الشهر ده`,a:`onclick="txForm({type:'income',category:'راتب'})"`});
  const lastBk=S.lastBk||S.firstUse||Date.now();
  if(S.records.length>10&&Date.now()-lastBk>6048e5)notes.push({i:'i-save',t:`عدّى أسبوع من آخر نسخة احتياطية`,a:`onclick="setSheet()"`});
@@ -485,7 +488,7 @@ function home(){
   ${isCur?`<div class="perday">${av<=0?'الالتزامات الجاية أكبر من المتاح':leftDays>1?'يعني <b>'+fmt(Math.floor(av/leftDays))+'</b> '+esc(S.cur)+' في اليوم · باقي '+fmt(leftDays)+' يوم':'آخر يوم في الدورة'}</div>`:''}
   ${bud?`<div class="bar ${ex>bud?'over':''}"><i style="width:${pct}%"></i></div><div class="barlab"><span>${fmt(pctRaw)}٪ من الميزانية</span><span>${ex>bud?'تجاوزت '+money(ex-bud):'فاضل '+money(bud-ex)}</span></div>`:`<div class="barlab"><span>لسه محددتش ميزانية الشهر</span><a onclick="budgetSheet()" style="color:#F2CB78;font-weight:700">حددها</a></div>`}
  </div>
- <div class="totsum"><span>إجمالي أرصدتك · ${fmt(S.accts.length)} حسابات</span><b class="${totBal()<0?'neg':''}">${fmt(totBal())} ${esc(S.cur)}</b></div>
+ <div class="totsum"><span>إجمالي أرصدتك (${fmt(S.accts.length)} ${S.accts.length===1?'حساب':'حسابات'})</span><b class="${totBal()<0?'neg':''}">${fmt(totBal())} ${esc(S.cur)}</b></div>
  <div class="accs">${S.accts.map(a=>`<div class="acc" onclick="acctsSheet()" style="cursor:pointer"><small>${ico(acctIcon(a.n))}${esc(a.n)}</small><b class="${bal(a.id)<0?'neg':''}">${fmt(bal(a.id))}</b></div>`).join('')}</div>
  ${notes.length?notes.slice(0,3).map(n=>`<div class="note" ${n.a} style="cursor:pointer;margin-top:10px">${ico(n.i)}<div>${n.t}</div></div>`).join(''):''}
  <div class="sh"><h2>سجّل بسرعة</h2></div>
@@ -574,18 +577,28 @@ function jamPage(){
    return `<button class="mc ${P?'p':''} ${k===now?'n':''} ${T?'t':''} ${k<now&&!P?'l':''}" onclick="jamTap(${i},${j})">${P?'✓':fmt(j)}${T?' ●':''}<br>${msh(k)}</button>`}).join('');
   return `<div class="card" style="margin-bottom:10px;padding:12px 15px"><div class="top"><b style="display:flex;align-items:center;gap:6px">${ico('i-users')} ${esc(x.name)}</b><a onclick="delJam(${i})">${ico('i-trash')}</a></div>
    <small>${money(x.amt)} شهريًا · ${fmt(x.n)} شهر · من ${mlab(x.start)}</small>
-   <div class="note" style="margin:10px 0 0">${ico('i-users')}<div>دورك: <b>${mlab(mshift(x.start,x.turn-1))}</b> · هتستلم ${money(x.amt*x.n)}</div></div>
+   <div class="note" style="margin:10px 0 0">${ico('i-users')}<div>دورك: <b>${mlab(mshift(x.start,x.turn-1))}</b> · ${x.gotK?'استلمت '+money(x.amt*x.n)+' ✓':'هتستلم '+money(x.amt*x.n)}</div></div>
    <div class="mgrid">${cells}</div>
-   <small>مدفوع ${fmt(np)} من ${fmt(x.n)} · متبقي ${money((x.n-np)*x.amt)}</small>
+   <small>مدفوع ${fmt(np)} من ${fmt(x.n)}، متبقي ${money((x.n-np)*x.amt)}</small>
    <button class="sec" onclick="jamGet(${i})">${x.gotK?'استلمت دورك (اضغط للتراجع)':'استلمت دورك'}</button></div>`}).join('')
  :`<div class="card"><div class="empty">${ico('i-users')}<div>مفيش جمعيات</div></div></div>`);
+}
+function instPaid(i){
+ const x=S.inst[i];if(!x)return;
+ if(x.paid>=x.n)return toast('القسط خلص خلاص');
+ const k=nextK(x.last||prevK(mk(new Date())));
+ if(S.records.some(r=>r.src&&r.src.k==='inst'&&r.src.id===x.id&&r.mk===k))return toast('الشهر ده متسجل خلاص');
+ const before=JSON.stringify(S);
+ S.records.push({id:uid(),type:'expense',amount:x.amt,category:'أقساط',title:x.name+' ('+(x.paid+1)+'/'+x.n+')',acct:x.acct,date:today(),created:Date.now(),auto:1,src:{k:'inst',id:x.id},mk:k});
+ x.paid++;x.last=k;save();render();
+ toast('اتسجل قسط '+x.name,()=>{S=JSON.parse(before);save();render();toast('اتلغى')});
 }
 function instPage(){
  return `<button class="pri" style="margin:0 0 10px" onclick="instForm()">＋ قسط جديد</button>
  <div class="card">${S.inst.length?S.inst.map((x,i)=>{const l=x.n-x.paid;return `<div class="item"><div class="top"><b style="display:flex;align-items:center;gap:6px">${ico('i-cal')} ${esc(x.name)}</b><b>${money(x.amt)}</b></div>
   <div class="trk"><i style="width:${Math.min(100,x.paid/x.n*100)}%"></i></div>
-  <small>${fmt(x.paid)} من ${fmt(x.n)} · متبقي ${money(l*x.amt)} · يوم ${fmt(x.day)} كل شهر${l?' · آخر قسط '+mlab(mshift(x.last,l)):' · خلص'}</small>
-  <div class="acts"><button class="danger" onclick="delInst(${i})">حذف</button></div></div>`}).join(''):`<div class="empty">${ico('i-cal')}<div>مفيش أقساط</div></div>`}</div>`;
+  <small>${fmt(x.paid)} من ${fmt(x.n)}، متبقي ${money(l*x.amt)}، يوم ${fmt(x.day)} كل شهر${l?'، آخر قسط '+mlab(mshift(x.last,l)):'، خلص'}</small>
+  <div class="acts">${l?`<button onclick="instPaid(${i})">اتدفع الشهر ده</button>`:''}<button class="danger" onclick="delInst(${i})">حذف</button></div></div>`}).join(''):`<div class="empty">${ico('i-cal')}<div>مفيش أقساط</div></div>`}</div>`;
 }
 function goalsPage(){
  return `<button class="pri" style="margin:0 0 10px" onclick="goalForm()">＋ هدف جديد</button>
@@ -754,7 +767,7 @@ function txForm(e){
  acctHid='fx';e=e||{};window._to=e.to||'';const t=e.type||'expense',T=t==='transfer',cs=cl(t,e);
  const cur=e.category||(t==='expense'?(S.lastCat||cs[0]):cs[0]);
  const chips=cs.map(c=>`<button type="button" class="cat ${c===cur?'on':''}" data-cat="${esc(c)}" onclick="pickCat(this)"><span class="e">${ico(catIcon(c))}</span>${esc(c)}</button>`).join('');
- const bud=S.cb[cur]||0,spent=catSpend(ML(sel),cur);
+ const bud=cbOf(sel,cur),spent=catSpend(ML(sel),cur);
  sheet(e.id?'تعديل حركة':'حركة جديدة',`
  <div class="seg seg4">${[['expense','مصروف'],['income','دخل'],['transfer','تحويل'],['refund','مرتجع']].map(([k,l])=>`<button class="${t===k?'on':''}" onclick="txForm({...rd(),type:'${k}',id:'${e.id||''}',to:'${e.to||''}',category:''})">${l}</button>`).join('')}</div>
  <div class="amtbig ${e.amount?'has-val':''}"><input id="fa" type="text" inputmode="decimal" data-num enterkeyhint="done" oninput="amtHint(this)" value="${e.amount||''}"><div class="amthint">اكتب المبلغ</div><div class="cur">${esc(S.cur)}</div></div>
@@ -777,7 +790,7 @@ function txForm(e){
  if(!e.id)setTimeout(()=>{const a=$('#fa');if(a)a.focus()},90);
 }
 function splitRow(cat,amt){
- return `<div class="srow"><select class="field ssel">${S.cats.map(c=>`<option ${c.n===cat?'selected':''}>${esc(c.n)}</option>`).join('')}</select><div class="field sfld">${ico('i-cur')}<input type="text" inputmode="decimal" data-num placeholder="0" value="${amt||''}" oninput="splitCalc()"></div><button class="xbtn" onclick="this.closest('.srow').remove();splitCalc()">${ico('i-x')}</button></div>`;
+ return `<div class="srow"><select class="field ssel">${S.cats.map(c=>`<option ${c.n===cat?'selected':''}>${esc(c.n)}</option>`).join('')}</select><div class="field sfld">${ico('i-cur')}<input type="text" inputmode="decimal" data-num placeholder="٠" value="${amt||''}" oninput="splitCalc()"></div><button class="xbtn" onclick="this.closest('.srow').remove();splitCalc()">${ico('i-x')}</button></div>`;
 }
 function splitHTML(e){
  const ps=(e&&e.parts&&e.parts.length>1)?e.parts:null;
@@ -845,7 +858,7 @@ function saveTx(id,t){
  S.lastAcct=r.acct;if(r.category&&r.type!=='transfer')S.lastCat=r.category;
  save();closeS();sel=keyOf(r.date);render();
  let m='تم الحفظ';
- if(t==='expense'&&S.cb[r.category]){const p=catSpend(ML(sel),r.category)/S.cb[r.category]*100;if(p>=100)m='⚠️ تجاوزت حد '+r.category;else if(p>=80)m='⚠️ وصلت '+Math.round(p)+'٪ من حد '+r.category}
+ if(t==='expense'&&cbOf(sel,r.category)){const p=catSpend(ML(sel),r.category)/cbOf(sel,r.category)*100;if(p>=100)m='⚠️ تجاوزت حد '+r.category;else if(p>=80)m='⚠️ وصلت '+Math.round(p)+'٪ من حد '+r.category}
  toast(m);
 }
 const edit=id=>txForm(S.records.find(r=>r.id===id));
@@ -863,14 +876,14 @@ function srcOf(r){return r&&r.src?(r.src.k==='rec'?S.rec.find(x=>x.id===r.src.id
 /* ---------- budgets / cats / accounts ---------- */
 function budgetSheet(){
  sheet('الميزانية',`<div class="lead">ميزانية ${mname()}</div>
- <div class="field">${ico('i-cur')}<input id="bt" type="text" inputmode="decimal" data-num placeholder="0" value="${S.budgets[sel]||''}"></div>
+ <div class="field">${ico('i-cur')}<input id="bt" type="text" inputmode="decimal" data-num placeholder="٠" value="${S.budgets[sel]||''}"></div>
  <button class="sec" onclick="sugB()">اقترح من متوسط آخر ٣ شهور</button>
  <button class="sec" onclick="rollB()">رحّل متبقي الشهر اللي فات</button>
  <div class="flab">حد لكل فئة (بيتكرر كل شهر)</div>
- ${S.cats.map(c=>`<div class="field" style="margin-bottom:7px;justify-content:space-between">${ico(catIcon(c.n))}<span style="flex:1">${esc(c.n)}</span><input type="text" inputmode="decimal" data-num class="cbi" data-c="${esc(c.n)}" value="${S.cb[c.n]||''}" style="text-align:end;max-width:110px"></div>`).join('')}
+ ${S.cats.map(c=>`<div class="field" style="margin-bottom:7px;justify-content:space-between">${ico(catIcon(c.n))}<span style="flex:1">${esc(c.n)}</span><input type="text" inputmode="decimal" data-num class="cbi" data-c="${esc(c.n)}" value="${cbOf(sel,c.n)||''}" style="text-align:end;max-width:110px"></div>`).join('')}
  <div class="cta"><button onclick="saveB()">حفظ</button></div>`);
 }
-function saveB(){S.budgets[sel]=nv('bt')||0;$$('.cbi').forEach(i=>{const v=numOf(i);if(v>0)S.cb[i.dataset.c]=v;else delete S.cb[i.dataset.c]});save();closeS();render()}
+function saveB(){S.budgets[sel]=nv('bt')||0;$$('.cbi').forEach(i=>cbSet(sel,i.dataset.c,numOf(i)));save();closeS();render()}
 function sugB(){const v=[1,2,3].reduce((a,i)=>a+sum(ML(mshift(sel,-i)),'expense'),0)/3;$('#bt').value=Math.round(v/50)*50;toast('متوسط صرفك '+money(v))}
 function rollB(){const k=prevK(sel),b=S.budgets[k]||0;if(!b)return toast('مفيش ميزانية للشهر اللي فات');
  if((S.rolled||[]).includes(sel))return toast('رحّلت متبقي الشهر اللي فات خلاص للشهر ده');
@@ -897,7 +910,7 @@ function acctAdd(){const n=($('#an').value||'').trim();if(!n)return toast('اك�
 function adj(i){
  const a=S.accts[i],cur=bal(a.id);
  sheet('تسوية رصيد — '+esc(a.n),`<div class="lead">التطبيق فاكر إن في "${esc(a.n)}" <b>${money(cur)}</b>. اكتب الرصيد الحقيقي اللي شايفه في البنك أو المحفظة، والفرق هيتسجل حركة تسوية — مش هيلمس أرصدة الشهور ولا المصروف.</div>
- <div class="flab">الرصيد الحقيقي</div><div class="field">${ico('i-cur')}<input id="rv" type="text" inputmode="decimal" data-num placeholder="${cur}" value="${cur}"></div>
+ <div class="flab">الرصيد الحقيقي</div><div class="field">${ico('i-cur')}<input id="rv" type="text" inputmode="decimal" data-num placeholder="${toAr(cur)}" value="${cur}"></div>
  <div class="cta"><button onclick="doAdj(${i})">تسوية</button></div>
  <div class="lead" style="margin-top:10px;font-size:11.5px">لو الفرق كبير ومش عارف سببه، الأحسن تسجّل الحركة الناقصة بدل التسوية — التسوية بتظبط الرصيد بس، مش بتقول فلوسك راحت فين.</div>`);
 }
@@ -919,7 +932,7 @@ function delAcct(i){
 function debtForm(){
  acctHid='dx';
  sheet('دين جديد',`<div class="flab">الاسم</div><div class="field"><input id="dw" placeholder="اسم الشخص"></div>
- <div class="flab">المبلغ</div><div class="field">${ico('i-cur')}<input id="da" type="text" inputmode="decimal" data-num placeholder="0"></div>
+ <div class="flab">المبلغ</div><div class="field">${ico('i-cur')}<input id="da" type="text" inputmode="decimal" data-num placeholder="٠"></div>
  <div class="flab">النوع</div><div class="pills"><button class="pill on" data-d="لي" onclick="pickDir(this)">ليا عند حد</button><button class="pill" data-d="عليا" onclick="pickDir(this)">عليا لحد</button></div>
  <div class="flab">موعد السداد</div><div class="field">${ico('i-cal')}<input id="du" type="date"></div>
  <label class="ck"><input type="checkbox" id="dr"> الفلوس خرجت/دخلت حسابك فعلاً</label>
@@ -939,7 +952,7 @@ function paySheet(i){
  const d=S.debts[i];if(!d)return;const r=rem(d);
  sheet('تسجيل سداد',
  `<div class="lead">${esc(d.who)} · المتبقي ${money(r)} من ${money(d.amount)}</div>
- <div class="flab">المبلغ المسدد</div><div class="field">${ico('i-cur')}<input id="pv" type="text" inputmode="decimal" data-num placeholder="0" value="${r}"></div>
+ <div class="flab">المبلغ المسدد</div><div class="field">${ico('i-cur')}<input id="pv" type="text" inputmode="decimal" data-num placeholder="٠" value="${r}"></div>
  <div class="flab">من حساب</div><div class="field">${ico('i-cash')}<select id="pa">${aopt((d.acct)||S.accts[0].id)}</select></div>
  <label class="ck"><input type="checkbox" id="pr" checked> سجّلها كحركة في الحساب</label>
  <div class="cta"><button onclick="doPay(${i})">تأكيد السداد</button></div>`);
@@ -964,7 +977,7 @@ function delDebt(i){if(!confirm('حذف الدين؟'))return;S.debts.splice(i,1
 function jamForm(){
  acctHid='j6';
  sheet('جمعية جديدة',`<div class="flab">الاسم</div><div class="field"><input id="j1" placeholder="اسم الجمعية"></div>
- <div class="flab">القسط الشهري</div><div class="field">${ico('i-cur')}<input id="j2" type="text" inputmode="decimal" data-num placeholder="0"></div>
+ <div class="flab">القسط الشهري</div><div class="field">${ico('i-cur')}<input id="j2" type="text" inputmode="decimal" data-num placeholder="٠"></div>
  <div class="two"><div><div class="flab">عدد الشهور</div><div class="field"><input id="j3" type="text" inputmode="decimal" data-num placeholder="10"></div></div>
  <div><div class="flab">دورك في الشهر رقم</div><div class="field"><input id="j4" type="text" inputmode="decimal" data-num placeholder="1"></div></div></div>
  <div class="flab">شهر البداية</div><div class="field">${ico('i-cal')}<input id="j5" type="month" value="${mk(new Date())}"></div>
@@ -1045,8 +1058,12 @@ function planCalc(P){
    if(q>=1&&q<=x.n&&!x.pays[k])add(k===k0?T:k===kD?D:k+'-01',-x.amt,'قسط '+x.name);
    if(q===x.turn&&!x.gotK)add(k===k0?T:k===kD?D:k+'-15',x.amt*x.n,'استلام جمعية '+x.name)});
  }
- S.inst.forEach(x=>{for(let i=0;i<x.n-x.paid;i++){const k=mshift(x.last,i+1);add(k+'-'+pad(clampDay(k,x.day)),-x.amt,'قسط '+x.name)}});
- S.rec.forEach(x=>{for(let k=nextK(x.last||k0);k<=kD;k=nextK(k))add(k+'-'+pad(clampDay(k,x.day)),x.type==='income'?+x.amount:-x.amount,(x.title||x.category))});
+ S.inst.forEach(x=>{for(let i=0;i<x.n-x.paid;i++){const k=mshift(x.last,i+1);
+  if(S.records.some(r=>r.src&&r.src.k==='inst'&&r.src.id===x.id&&r.mk===k))continue;
+  add(k+'-'+pad(clampDay(k,x.day)),-x.amt,'قسط '+x.name)}});
+ S.rec.forEach(x=>{for(let k=nextK(x.last||k0);k<=kD;k=nextK(k)){
+  if(S.records.some(r=>r.src&&r.src.k==='rec'&&r.src.id===x.id&&r.mk===k))continue;
+  add(k+'-'+pad(clampDay(k,x.day)),x.type==='income'?+x.amount:-x.amount,(x.title||x.category))}});
  S.debts.filter(d=>!d.paid&&d.due&&d.due<=D).forEach(d=>add(d.due<T?T:d.due,d.dir==='لي'?rem(d):-rem(d),(d.dir==='لي'?'تحصيل من ':'سداد لـ ')+d.who));
  ev.sort((a,b)=>a.d.localeCompare(b.d));
  let b=tb;const M=[];
@@ -1125,6 +1142,7 @@ function setSheet(){
 function curSheet(){sheet('رمز العملة',`<div class="field">${ico('i-cur')}<input id="curi" value="${esc(S.cur)}" placeholder="ج.م"></div><div class="cta"><button onclick="S.cur=($('#curi').value||'ج.م');save();closeS();render()">حفظ</button></div>`)}
 function cycSheet(){sheet('بداية الشهر المالي',`<div class="lead">لو مفعّل، الشهر عندك بيبدأ من يوم المرتب مش من أول الشهر الميلادي. بياخد اليوم من آخر مرتبات سجلتها${payDay()?' (دلوقتي يوم '+fmt(payDay())+')':''}.</div>
  <label class="ck"><input type="checkbox" ${S.cyc===0?'':'checked'} onchange="S.cyc=this.checked?1:0;RC={};save();closeS();render()"> الشهر المالي يبدأ من يوم المرتب</label>
+ ${S.cyc===0?'':`<div class="flab">يوم بداية الشهر المالي</div><div class="field">${ico('i-cal')}<input id="pd" type="text" inputmode="decimal" data-num placeholder="${toAr(payDay()||25)}" value="${S.payDay||''}"><span style="font-size:11px;color:var(--ink3);white-space:nowrap">${payDay()?('دلوقتي: '+fmt(payDay())):''}</span></div><button class="sec" onclick="S.payDay=Math.min(31,Math.max(1,nv('pd')||payDay()||25));RC={};save();closeS();render();toast('اتحفظ يوم '+fmt(payDay()))">احفظ اليوم</button>`}
  <div class="lead" style="margin-top:10px">${S.cyc===0?'الشهر الميلادي: من أول الشهر لآخره.':'من يوم المرتب لحد اليوم اللي قبله في الشهر اللي بعده.'}</div>`)}
 /* ---------- pin ---------- */
 let locked=false;
@@ -1155,7 +1173,7 @@ function repPages(g,title,bud){
  const hd=`<div class="hb"><h1>✦ ${esc(title)}</h1><div>${fdLong(g[0])} ← ${fdLong(g[1])} • أُنشئ في ${fdLong(today())}</div></div>`;
  let p1=hd+`<div class="k">${[['الدخل',I,'#0F5C45'],['المصروف',E,'#C4484B'],['الصافي',I-E,I-E<0?'#C4484B':'#0F5C45']].map(([l,v,c])=>`<div><small>${l}</small><b style="color:${c}">${money(v)}</b></div>`).join('')}<div><small>نسبة الادخار</small><b>${I?fmt(Math.round((I-E)/I*100))+'٪':'—'}</b></div><div><small>متوسط الصرف اليومي</small><b>${money(E/Math.max(1,Math.min(days,Math.round((new Date(g[1]>today()?today():g[1])-new Date(g[0]))/864e5)+1)))}</b></div></div>`;
  if(B)p1+=`<h2>الميزانية</h2>${tbl(['الميزانية','المصروف','المتبقي'],[[money(B),money(E),`<b style="color:${B-E<0?'#C4484B':'#0F5C45'}">${money(B-E)}</b>`]])}`;
- p1+=`<h2>المصروفات حسب الفئة</h2>`+(ct.length?tbl(['الفئة','المبلغ','النسبة','',...(bud?['الحد']:[])],ct.slice(0,10).map(([n,v])=>[esc(n),money(v),fmt(Math.round(v/E*100))+'٪',`<div class="bar"><i style="width:${v/mx*100}%"></i></div>`,...(bud?[S.cb[n]?money(S.cb[n]):'—']:[])])):'<div>لا توجد مصروفات</div>');
+ p1+=`<h2>المصروفات حسب الفئة</h2>`+(ct.length?tbl(['الفئة','المبلغ','النسبة','',...(bud?['الحد']:[])],ct.slice(0,10).map(([n,v])=>[esc(n),money(v),fmt(Math.round(v/E*100))+'٪',`<div class="bar"><i style="width:${v/mx*100}%"></i></div>`,...(bud?[cbOf(sel,n)?money(cbOf(sel,n)):'—']:[])])):'<div>لا توجد مصروفات</div>');
  const ic=Object.entries(inc).sort((a,b)=>b[1]-a[1]).slice(0,5);if(ic.length)p1+=`<h2>مصادر الدخل</h2>`+tbl(['المصدر','المبلغ'],ic.map(([n,v])=>[esc(n),money(v)]));
  const o=S.debts.filter(d=>!d.paid),s2=[];
  s2.push(`<h2>أرصدة الحسابات (حاليًا)</h2>`+tbl(['الحساب','الرصيد'],S.accts.map(a=>[esc(a.n),money(bal(a.id))])));
@@ -1164,7 +1182,7 @@ function repPages(g,title,bud){
  if(S.jam.length)s2.push(`<h2>الجمعيات</h2>`+tbl(['الجمعية','القسط','مدفوع','دورك','الاستلام'],S.jam.slice(0,8).map(x=>[esc(x.name),money(x.amt),fmt(Object.keys(x.pays).length)+' / '+fmt(x.n),mlab(mshift(x.start,x.turn-1)),x.gotK?'تم':'لم يتم'])));
  if(S.goals.length)s2.push(`<h2>أهداف الادخار</h2>`+tbl(['الهدف','المدخر','المستهدف','النسبة'],S.goals.slice(0,8).map(x=>[esc(x.n),money(x.saved),money(x.target),fmt(Math.round(x.saved/x.target*100))+'٪'])));
  const pages=[p1,hd+s2.join('')],T={income:'دخل',expense:'مصروف',transfer:'تحويل',refund:'مرتجع'},rows=[...L].sort((a,b)=>a.date.localeCompare(b.date)||(a.created||0)-(b.created||0));
- for(let i=0;i<rows.length;i+=28)pages.push(hd+`<h2>تفاصيل الحركات (${fmt(rows.length)})</h2>`+tbl(['التاريخ','النوع','الفئة','الحساب','البيان','المبلغ'],rows.slice(i,i+28).map(r=>[fdShort(r.date),T[r.type]+(r.x?' *':''),esc(r.category),esc(an(r.acct)),esc((r.title||'').slice(0,22)),money(r.amount)]))+(i+28>=rows.length&&rows.some(r=>r.x)?'<div style="font-size:10px;color:#5A6C64;margin-top:8px">* خارج حساب الشهر (ادخار/ديون/جمعيات) ولا يدخل في الدخل والمصروف</div>':''));
+ for(let i=0;i<rows.length;i+=28)pages.push(hd+`<h2>تفاصيل الحركات (${fmt(rows.length)})</h2>`+tbl(['التاريخ','النوع','الفئة','الحساب','البيان','المبلغ'],rows.slice(i,i+28).map(r=>[fdShort(r.date),T[r.type]+(r.x?' *':''),r.type==='transfer'?(esc(an(r.acct))+' ← '+esc(an(r.to))):esc(r.category),r.type==='transfer'?'':esc(an(r.acct)),esc((r.title||'').slice(0,22)),money(r.amount)]))+(i+28>=rows.length&&rows.some(r=>r.x)?'<div style="font-size:10px;color:#5A6C64;margin-top:8px">* خارج حساب الشهر (ادخار/ديون/جمعيات) ولا يدخل في الدخل والمصروف</div>':''));
  return pages.map((b,i)=>`<div class="p">${b}<div class="f">ميزانيتي • صفحة ${fmt(i+1)} من ${fmt(pages.length)}</div></div>`)};
 const pageJpg=h=>new Promise((res,rej)=>{const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="794" height="1123"><foreignObject width="794" height="1123"><div xmlns="http://www.w3.org/1999/xhtml">${RCSS}${h}</div></foreignObject></svg>`,im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=1588;c.height=2246;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1588,2246);x.drawImage(im,0,0,1588,2246);const b=atob(c.toDataURL('image/jpeg',.85).split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);res(u)};im.onerror=()=>rej(new Error('render'));im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
 function mkPdf(J){const en=new TextEncoder(),parts=[],off=[];let len=0;const push=b=>{const u=typeof b==='string'?en.encode(b):b;parts.push(u);len+=u.length},obj=(n,b)=>{off[n]=len;push(n+' 0 obj\n'+b+'\nendobj\n')},N=J.length;
@@ -1285,7 +1303,8 @@ function csvImport(text){
  toast('اتضافت '+add+' حركة'+(bad?' · '+bad+' سطر اتخطى':'')+(fresh.length?' · حسابات جديدة: '+fresh.map(a=>a.n).join('، '):''));
 }
 function csvSheet(){
- sheet('CSV / Excel',`<div class="lead">التصدير والاستيراد بنفس التنسيق. كل حركة ليها معرّف، فلو استوردت نفس الملف تاني مش هتتكرر ومش هيحصل فرق في الأرصدة.</div>
+ sheet('CSV / Excel',`<div class="lead">CSV فيه الحركات بس. مفيهوش الحسابات ولا أرصدتها الافتتاحية، ولا الميزانيات، ولا الالتزامات والأقساط والجمعيات، ولا الخطط والأهداف. عشان تنقل بياناتك كاملة أو ترجعها على تليفون تاني، استخدم نسخة JSON من الإعدادات.</div>
+ <div class="lead" style="margin-top:8px">كل حركة ليها معرّف، فلو استوردت نفس الملف تاني مش هتتكرر. الصفوف المعلّمة "خارج الشهر" بتتستورد كحركات وبتفضل معلّمة، فمجموع عمود المبلغ في الإكسل مش هو مصروف الشهر.</div>
  <button class="pri" style="margin:0" onclick="csv()">تصدير CSV</button>
  <div class="flab">استيراد</div><div class="field">${ico('i-csv')}<input type="file" accept=".csv,text/csv" onchange="csvIn(this)"></div>`);
 }
