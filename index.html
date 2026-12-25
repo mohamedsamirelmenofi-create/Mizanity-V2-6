@@ -204,10 +204,8 @@ input[type=month]::-webkit-calendar-picker-indicator{opacity:0;position:absolute
 .psum .g>div+div{border-inline-start:1px solid var(--line)}
 .psum .g small{display:block;font-size:10.5px;color:var(--ink3);margin-bottom:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .psum .g b{font-size:13px;font-weight:700;white-space:nowrap}
-.segtabs{display:flex;gap:3px;background:var(--surface2);border-radius:15px;padding:4px;margin:0 0 12px;overflow-x:auto;scrollbar-width:none}
-.segtabs::-webkit-scrollbar{display:none}
-.segtabs{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(to right,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%)}
-.segtabs button{white-space:nowrap;border:0;background:none;border-radius:11px;padding:8px 10px;font-size:12.5px;font-weight:600;color:var(--ink2);display:flex;align-items:center;gap:5px;flex:none}
+.segtabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:var(--surface2);border-radius:15px;padding:5px;margin:0 0 12px}
+.segtabs button{white-space:nowrap;border:0;background:none;border-radius:11px;padding:9px 4px;font-size:12.5px;font-weight:600;color:var(--ink2);display:flex;align-items:center;justify-content:center;gap:5px;min-width:0}
 .segtabs button.on{background:var(--surface);color:var(--ink);box-shadow:var(--sh-sm)}
 .segtabs .cnt{font-size:10px;font-weight:700;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink2);border-radius:99px;padding:1px 6px;min-width:17px;text-align:center}
 .segtabs button.on .cnt{background:color-mix(in srgb,var(--brand) 20%,transparent);color:var(--brand)}
@@ -399,8 +397,8 @@ nav .it{font-size:11.5px;gap:4px;padding-top:6px}
 .psum .g small{font-size:12px;margin-bottom:3px}
 .psum .g b{font-size:15px}
 .segtabs{padding:5px}
-.segtabs button{font-size:14px;padding:10px 11px}
-.segtabs .cnt{font-size:11px;min-width:18px;padding:1px 6px}
+.segtabs button{font-size:13px;padding:10px 4px}
+.segtabs .cnt{font-size:11px;min-width:17px;padding:1px 5px}
 .cmt{padding:16px 16px}
 .cmt-h{gap:12px}
 .cmt-n b{font-size:15.5px}
