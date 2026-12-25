@@ -2080,17 +2080,18 @@ function monthRows(R){
 }
 function yearSheet(y){
  y=y||+sel.slice(0,4);
- const R=[...Array(12)].map((_,i)=>{const k=y+'-'+pad(i+1),l=S.records.filter(r=>r.date>=k+'-01'&&r.date<=k+'-'+pad(dim(k)));return{k,n:msh(k),i:sum(l,'income'),e:sum(l,'expense'),c:l.length}});
- const L=S.records.filter(r=>r.date>=y+'-01-01'&&r.date<=y+'-12-31'),I=sum(L,'income'),E=sum(L,'expense');
+ const g1=rng(y+'-01'),g12=rng(y+'-12');
+ const R=[...Array(12)].map((_,i)=>{const k=y+'-'+pad(i+1),g=rng(k),l=S.records.filter(r=>r.date>=g[0]&&r.date<=g[1]);return{k,n:msh(k),i:sum(l,'income'),e:sum(l,'expense'),c:l.length}});
+ const L=S.records.filter(r=>r.date>=g1[0]&&r.date<=g12[1]),I=sum(L,'income'),E=sum(L,'expense');
  const mxn=Math.max(1,...R.flatMap(x=>[x.i,x.e])),live=R.filter(x=>x.c),save=I>0?Math.round((I-E)/I*100):0;
  const top=R.slice().sort((a,b)=>b.e-a.e)[0],best=R.slice().sort((a,b)=>(b.i-b.e)-(a.i-a.e))[0];
- const PY=S.records.filter(r=>r.date>=(y-1)+'-01-01'&&r.date<=(y-1)+'-12-31'),PI=sum(PY,'income'),PE=sum(PY,'expense');
+ const pg1=rng((y-1)+'-01'),pg12=rng((y-1)+'-12');const PY=S.records.filter(r=>r.date>=pg1[0]&&r.date<=pg12[1]),PI=sum(PY,'income'),PE=sum(PY,'expense');
  const ct=catTot(L),mx=ct[0]?ct[0][1]:1;
  const bars=R.map(x=>{
   const a=x.i/mxn*100,b=x.e/mxn*100;
   return `<div class="yb"><div class="yb-i">${x.i>0?`<i style="height:${a}%"></i>`:''}${x.e>0?`<i class="e" style="height:${b}%"></i>`:''}</div><small>${x.n}</small></div>`}).join('');
- sheet('التقرير السنوي',`<div class="lead">${toAr(y)} — من يناير لديسمبر${PY.length?`، ومقارنة بـ ${toAr(y-1)}`:''}</div>
- <button class="pri" style="margin:0 0 10px" onclick="makePdf(['${y}-01-01','${y}-12-31'],'التقرير السنوي ${toAr(y)}',0)">PDF للسنة</button>
+ sheet('التقرير السنوي',`<div class="lead">${toAr(y)} — ١٢ دورة من ${msh(y+'-01')} لـ ${msh(y+'-12')}${PY.length?`، ومقارنة بـ ${toAr(y-1)}`:''}</div>
+ <button class="pri" style="margin:0 0 10px" onclick="makePdf(['${g1[0]}','${g12[1]}'],'التقرير السنوي ${toAr(y)}',0)">PDF للسنة</button>
  <div class="seg" style="margin-bottom:10px"><button onclick="yearSheet(${y-1})">${toAr(y-1)}</button><button class="on">${toAr(y)}</button><button onclick="yearSheet(${y+1})">${toAr(y+1)}</button></div>
  <div class="card" style="padding:4px 15px 8px">
   <div class="row"><div class="tx"><b>الدخل</b><small>${fmt(live.length)} شهور فيها حركات</small></div><div class="amt pos">${money(I)}</div></div>
