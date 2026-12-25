@@ -613,7 +613,7 @@ nav .it{font-size:11.5px;gap:4px;padding-top:6px}
 </div></div>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const K='mizany_v2',VER=3,SPK=K+'_premig',SNAP_N=8;
+const K='mizany_v2',VER=3,SPK=K+'_premig',SNAP_N=8,PDEF=24;
 const THK='mizany_theme';
 const isDark=()=>curTheme()!=='light';
 function themeGet(){try{const v=localStorage.getItem(THK);if(v==='light'||v==='dark'||v==='dark-a'||v==='dark-b')return v==='light'?'light':'dark'}catch(e){}return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
@@ -702,12 +702,12 @@ function salaryRecs(){return S.records.filter(r=>r.type==='income'&&r.category==
 function payDay(){
  if(S.cyc===0)return 0;
  if(S.payDay)return Math.min(31,Math.max(1,+S.payDay));
- return 24;
+ return PDEF;
 }
 function salaryIn(K){const r=salaryRecs().find(x=>x.date.slice(0,7)===K);return r?r.date:''}
 function cycleStart(K){
  if(S.cyc===0)return K+'-01';
- return K+'-'+pad(clampDay(K,payDay()||24));
+ return K+'-'+pad(clampDay(K,payDay()||PDEF));
 }
 function rng(K){
  if(RC[K])return RC[K];
@@ -1403,8 +1403,8 @@ function budgetSheet(){
  sheet('الميزانية',`<div class="lead">ميزانية الدورة ${fdShort(_c.ci.start)} – ${fdShort(_c.ci.end)}${_c.carry?` — ${money(_c.typed)} اللي حطيته ${_c.carry>0?'+':'−'} ${money(Math.abs(_c.carry))} مرحّل = ${money(_c.total)}`:_c.flex?` — المرن لسه موزّعتهوش ${money(_c.flex)}`:''}</div>
  <div class="field">${ico('i-cur')}<input id="bt" type="text" inputmode="decimal" data-num placeholder="٠" value="${S.budgets[sel]||''}"></div>
  <div class="flab">بداية الدورة</div>
- <div class="field">${ico('i-cal')}<input id="cycd" type="text" inputmode="decimal" data-num placeholder="٢٤" value="${toAr(payDay()||24)}"><span style="font-size:11px;color:var(--ink3);white-space:nowrap">يوم من الشهر</span></div>
- <div class="lead" style="font-size:11.5px;margin-top:-2px">الدورة من يوم ${fmt(payDay()||24)} من الشهر لحد اليوم اللي قبله في الشهر اللي بعده. غيّر الرقم هنا وكل حاجة في التطبيق تتبعيه.</div>
+ <div class="field">${ico('i-cal')}<input id="cycd" type="text" inputmode="decimal" data-num placeholder="${toAr(PDEF)}" value="${toAr(payDay()||PDEF)}"><span style="font-size:11px;color:var(--ink3);white-space:nowrap">يوم من الشهر</span></div>
+ <div class="lead" style="font-size:11.5px;margin-top:-2px">الدورة من يوم ${fmt(payDay()||PDEF)} من الشهر لحد اليوم اللي قبله في الشهر اللي بعده. غيّر الرقم هنا وكل حاجة في التطبيق تتبعيه.</div>
  <button class="sec" onclick="sugB()">اقترح من متوسط صرفك في آخر ٣ شهور</button>
  <button class="sec" onclick="budDistribute()">وزّع المرن على الفئات<span class="v">${money(_c.flex)}</span></button>
  ${(S.budgets[prevK(sel)]||0)>0?`<button class="sec" onclick="copyBud()">انسخ ميزانية الدورة اللي فاتت<span class="v">${money(S.budgets[prevK(sel)])}</span></button>`:''}
@@ -1414,8 +1414,8 @@ function budgetSheet(){
  <div class="cta"><button onclick="saveB()">حفظ</button></div>`);
 }
 function saveB(){S.budgets[sel]=nv('bt')||0;
- const cd=Math.min(31,Math.max(1,Math.round(nv('cycd'))||24));
- if(cd!==(+S.payDay||24))S.payDay=cd;
+ const cd=Math.min(31,Math.max(1,Math.round(nv('cycd'))||PDEF));
+ if(cd!==(+S.payDay||PDEF))S.payDay=cd;
  $$('.cbi').forEach(i=>{const v=numOf(i),inh=+(S.cb[i.dataset.c]||0);
   if(v!==inh)cbSet(sel,i.dataset.c,v);
   else if(S.cbM&&S.cbM[sel])delete S.cbM[sel][i.dataset.c]});
@@ -1817,7 +1817,7 @@ function addGoal(){const n=($('#gn').value||'').trim(),t=nv('gt');if(!n||!(t>0))
 function goalAdd(i){const v=+prompt('المبلغ اللي هتضيفه؟');if(v>0){S.goals[i].saved+=v;save();render()}}
 function delGoal(i){if(!confirm('حذف الهدف؟'))return;S.goals.splice(i,1);save();render()}
 /* ---------- plans ---------- */
-const PD=()=>{const r=salaryRecs().slice(-3);return{a:r.length?r.reduce((s,x)=>s+ +x.amount,0)/r.length:0,d:payDay()||25}};
+const PD=()=>{const r=salaryRecs().slice(-3);return{a:r.length?r.reduce((s,x)=>s+ +x.amount,0)/r.length:0,d:payDay()||PDEF}};
 const livRate=()=>{const t=today(),f=dAdd(t,-90),L=S.records.filter(r=>(r.type==='expense'||r.type==='refund')&&!r.x&&!r.auto&&!(r.src&&r.src.k==='plan')&&r.date>f&&r.date<=t);if(!L.length)return 0;const first=S.records.filter(r=>r.date>f).map(r=>r.date).sort()[0]||t;const span=Math.max(3,Math.min(90,Math.round((new Date(t)-new Date(first))/864e5)+1));return Math.max(0,L.reduce((a,r)=>a+netOf(r),0)/span)};
 function planCalc(P){
  const T=today(),D=P.date,pd=PD(),sal=P.sal>0?P.sal:pd.a,lv=P.liv>0?P.liv/30:livRate(),ev=[];
@@ -1953,7 +1953,7 @@ function setSheet(){
  <button class="sec" onclick="csvSheet()">تصدير / استيراد CSV</button>
  <button class="sec" onclick="snapSheet()">النسخ التلقائية</button>
  <label class="field" style="margin-top:8px;cursor:pointer">${ico('i-restore')}<span style="flex:1;color:var(--ink2)">استعادة من ملف JSON</span><span class="mini">اختر ملف</span><input type="file" accept=".json" onchange="imp(this)" style="display:none"></label>
- ${localStorage.getItem(SPK)?`<button class="sec" onclick="dlPremig()">نسخة ما قبل التحديث</button><a style="display:block;text-align:center;margin:2px 0 6px" onclick="if(confirm('حذف النسخة القديمة نهائيًا؟')){localStorage.removeItem(SPK);setSheet();render()}">حذف النسخة القديمة</a>`:''}
+ ${localStorage.getItem(SPK)?`<button class="sec" onclick="dlPremig()">نسخة ما قبل التحديث</button><button class="sec" onclick="if(confirm('حذف النسخة القديمة نهائيًا؟')){localStorage.removeItem(SPK);setSheet();render();toast('اتمسحت النسخة القديمة')}">حذف النسخة القديمة نهائيًا</button>`:''}
  <div class="gtitle">التخصيص</div>
  <button class="sec" onclick="budgetSheet()">الميزانية</button>
  <button class="sec" onclick="catsSheet()">الفئات</button>
@@ -1966,8 +1966,8 @@ function setSheet(){
 function curSheet(){sheet('رمز العملة',`<div class="field">${ico('i-cur')}<input id="curi" value="${esc(S.cur)}" placeholder="ج.م"></div><div class="cta"><button onclick="S.cur=($('#curi').value||'ج.م');save();closeS();render()">حفظ</button></div>`)}
 function cycSheet(){sheet('بداية الشهر المالي',`<div class="lead">لو مفعّل، الدورة عندك بتبدأ من يوم تحدده انت، غالبًا يوم المرتب. اليوم محفوظ في إعداد الميزانية${payDay()?' (دلوقتي يوم '+fmt(payDay())+')':''}.</div>
  <label class="ck"><input type="checkbox" ${S.cyc===0?'':'checked'} onchange="S.cyc=this.checked?1:0;RC={};save();closeS();render()"> الشهر المالي يبدأ من يوم المرتب</label>
- ${S.cyc===0?'':`<div class="flab">يوم بداية الشهر المالي</div><div class="field">${ico('i-cal')}<input id="pd" type="text" inputmode="decimal" data-num placeholder="${toAr(payDay()||25)}" value="${S.payDay||''}"><span style="font-size:11px;color:var(--ink3);white-space:nowrap">${payDay()?('دلوقتي: '+fmt(payDay())):''}</span></div><button class="sec" onclick="S.payDay=Math.min(31,Math.max(1,nv('pd')||payDay()||25));RC={};save();closeS();render();toast('اتحفظ يوم '+fmt(payDay()))">احفظ اليوم</button>`}
- <div class="lead" style="margin-top:10px">${S.cyc===0?'الشهر الميلادي: من أول الشهر لآخره.':'من يوم المرتب لحد اليوم اللي قبله في الشهر اللي بعده.'}</div>`)}
+ ${S.cyc===0?'':`<div class="flab">الشهر المالي بيبدأ يوم كام؟</div><div class="field">${ico('i-cal')}<input id="pd" type="text" inputmode="decimal" data-num placeholder="${toAr(payDay()||PDEF)}" value="${S.payDay||''}"><span style="font-size:11px;color:var(--ink3);white-space:nowrap">${payDay()?('دلوقتي: '+fmt(payDay())):''}</span></div><button class="sec" onclick="S.payDay=Math.min(31,Math.max(1,nv('pd')||payDay()||PDEF));RC={};save();closeS();render();toast('اتحفظ يوم '+fmt(payDay()))">احفظ اليوم</button>`}
+ <div class="lead" style="margin-top:10px">${S.cyc===0?'الشهر الميلادي: من أول الشهر لآخره.':'من يوم المرتب لحد اليوم اللي قبله في الشهر اللي بعده. مرتبك بينزل يوم '+fmt(PDEF)+'، فده الافتراضي لحد ما تغيّره من هنا.'}</div>`)}
 /* ---------- pin ---------- */
 let locked=false;
 const hs=async p=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('mz'+p)))].map(b=>b.toString(16).padStart(2,'0')).join('');
