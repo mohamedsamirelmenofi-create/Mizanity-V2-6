@@ -219,9 +219,9 @@ input[type=month]::-webkit-calendar-picker-indicator{opacity:0;position:absolute
 .cmt-n b svg{width:14px;height:14px;color:var(--brand);flex:none}
 .cmt-n small{display:block;font-size:11.5px;color:var(--ink2);margin-top:2px;line-height:1.5}
 .cmt-n small b.late{color:var(--danger);font-weight:700}
-.cmt-a{text-align:end;flex:none}
-.cmt-a b{display:block;font-size:15px;font-weight:700;letter-spacing:-.3px;white-space:nowrap}
-.cmt-a small{display:block;font-size:10.5px;color:var(--ink3);margin-top:1px}
+.cmt-a{flex:none;text-align:end;display:flex;flex-direction:column;align-items:flex-end;gap:0;background:var(--surface2);border-radius:11px;padding:5px 10px;align-self:center}
+.cmt-a b{display:block;font-size:15px;font-weight:700;letter-spacing:-.3px;white-space:nowrap;line-height:1.35}
+.cmt-a small{display:block;font-size:10.5px;color:var(--ink3);margin:0;line-height:1.3}
 .cmt .trk{margin:10px 0 0;height:7px}
 .cmt-m{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:var(--ink3);margin-top:7px}
 .cmt-m b{color:var(--ink2);font-weight:700}
@@ -450,7 +450,7 @@ nav .it{font-size:11.5px;gap:4px;padding-top:6px}
 .psum .pcyc{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:12.5px;color:var(--ink2);font-weight:600}
 .psum .pcyc svg{width:14px;height:14px;opacity:.7;flex:none}
 .psum .pcyc b{color:var(--ink);font-weight:700}
-.psum .pcyc .dot{opacity:.5}
+.psum .pcyc .sep{opacity:.85;margin:0 1px}
 .psum .pcarry{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 7px;margin-top:9px;padding:7px 10px;border-radius:11px;background:var(--surface2);font-size:12px;color:var(--ink2);line-height:1.55}
 .psum .pcarry b{font-weight:700;color:var(--ink);font-size:12.5px}
 .limrow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2);padding:9px 12px;border-radius:12px;background:var(--surface2);margin-bottom:8px}
@@ -1458,7 +1458,7 @@ function budPage(){
   <div class="v ${c.spare<0?'neg':''}">${fmt(Math.round(c.spare))}<span>${esc(S.cur)}</span></div>
   <div class="psub">${c.total>0?`من ${money(c.total)}، صرفت ${money(c.spent)}، ${fmt(Math.round(c.pct))}٪`:`ميزانية الدورة اتغطّت — زيادة الدورة اللي فاتت ${money(-c.total)}`}</div>
   ${c.carry?`<div class="pcarry"><span><b>${fmt(c.typed)}</b> اللي حطيته</span><span>${c.carry>0?'+':'−'} <b>${fmt(Math.abs(c.carry))}</b> مرحّل من الدورة اللي فاتت</span><span>= <b>${fmt(c.total)}</b> للدورة دي</span></div>`:''}
-  <div class="pcyc">${ico('i-cal')}<span>${fdShort(c.ci.start)} – ${fdShort(c.ci.end)}</span>${c.isCur?`<span class="dot">·</span><span>باقي <b>${fmt(c.leftDays)}</b> يوم</span>`:''}</div>
+  <div class="pcyc">${ico('i-cal')}<span>${fdShort(c.ci.start)} – ${fdShort(c.ci.end)}</span>${c.isCur?`<span class="sep">،</span><span>باقي <b>${fmt(c.leftDays)}</b> يوم</span>`:''}</div>
   <div class="budday"><span>ليك في اليوم</span><span><b class="${dayRef>0?'':'neg'}">${fmt(dayRef)}</b> ${esc(S.cur)} على ${fmt(c.leftDays)} يوم</span></div>
   <div class="stack"><i class="s ${c.spent>c.total?'over':''}" style="width:${pS}%"></i>${pC>0?`<i class="c" style="width:${pC}%"></i>`:''}<i class="f" style="width:${pF}%"></i></div>
   <div class="budg">
