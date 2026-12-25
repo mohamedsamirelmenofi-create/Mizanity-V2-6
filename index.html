@@ -522,6 +522,15 @@ nav .it{font-size:11.5px;gap:4px;padding-top:6px}
  .acc{flex:1 1 44%}
  .acc b{font-size:15px}
 }
+.lk{width:100%;max-width:310px;text-align:center}
+.lk .dots{display:flex;gap:10px;justify-content:center;margin:4px 0 2px;min-height:16px}
+.lk .dots i{width:12px;height:12px;border-radius:50%;background:var(--line);display:block;transition:background-color .15s ease,transform .15s ease}
+.lk .dots i.on{background:var(--brand);transform:scale(1.08)}
+.lk .pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.lk .pad button{height:56px;border-radius:18px;border:0;background:var(--surface);box-shadow:var(--sh);font-size:21px;font-weight:700;color:var(--ink);font-family:inherit;display:grid;place-items:center}
+.lk .pad button:active{transform:scale(.97)}
+.lk .pad button.gh{background:transparent;box-shadow:none;color:var(--ink2)}
+.lk .pad button:disabled{opacity:.4}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-mark" viewBox="0 0 24 24"><path d="M12 3l2.4 6.2L21 12l-6.6 2.8L12 21l-2.4-6.2L3 12l6.6-2.8z"/></symbol>
@@ -588,9 +597,10 @@ nav .it{font-size:11.5px;gap:4px;padding-top:6px}
 <div id="err">⚠️ ذاكرة المتصفح امتلأت — آخر تغيير مش محفوظ. <a onclick="emergencySave()">نزّل نسخة فورًا</a></div>
 <div id="lock"><div class="lk">
  <div class="mark"><svg class="i"><use href="#i-lock"/></svg></div>
- <h2>ميزانيتي مقفولة</h2><p>اكتب الرقم السري</p>
- <input id="lp" type="password" inputmode="numeric" autocomplete="off" oninput="tryUnlock()">
+ <h2>ميزانيتي مقفولة</h2><p id="lksub">اكتب الرقم السري</p>
+ <div class="dots" id="ldots"></div>
  <div class="err" id="lerr"></div>
+ <div class="pad" id="lpad"></div>
 </div></div>
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -731,13 +741,13 @@ const rem=d=>d.amount-(d.paidAmt||0);
 const late=d=>!d.paid&&d.due&&d.due<today();
 const acctIcon=n=>/بنك|حساب|فيزا|كريديت/.test(n)?'i-bank':/محفظة|فودافون|اتصالات|أورنج/.test(n)?'i-wallet':'i-cash';
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* one definition of "what is coming": dueList is the only place that decides.
+   An item counts from the day it is due, including today, and a missed month
+   counts as due today rather than disappearing. */
 function upcoming(K){
- const g=rng(K||mk(new Date())),t=today(),o=[];
- S.inst.forEach(x=>{if(x.paid<x.n){const k=nextK(x.last||prevK(mk(new Date())));const d=k+'-'+pad(clampDay(k,x.day));if(d>=t&&d<=g[1])o.push({d,l:x.name,i:'i-cal',a:+x.amt})}});
- S.rec.filter(x=>x.type==='expense').forEach(x=>{const k=nextK(x.last||mk(new Date()));const d=k+'-'+pad(clampDay(k,x.day));if(d>=t&&d<=g[1])o.push({d,l:x.title||x.category,i:'i-repeat',a:+x.amount})});
- S.debts.forEach((d,ix)=>{if(!d.paid&&d.dir==='عليا'&&d.due&&d.due<=g[1])o.push({d:d.due<t?t:d.due,l:d.who,i:'i-arrow-r',a:rem(d),t:ix})});
- S.jam.forEach(x=>{const ck=mk(new Date());for(let q=0;q<x.n;q++){const k=mshift(x.start,q);if(k>g[1].slice(0,7))continue;if(x.pays[k])continue;o.push({d:k<=ck?t:k+'-01',l:x.name,i:'i-users',a:+x.amt})}});
- o.sort((a,b)=>a.d.localeCompare(b.d));
+ const g=rng(K||mk(new Date())),t=today();
+ const o=dueList(t,g[1]).filter(x=>x.d<=g[1]).map(x=>({d:x.d,l:x.l,i:x.i,a:x.a,k:x.k,late:x.late}));
+ o.sort((a,b)=>a.d.localeCompare(b.d)||b.a-a.a);
  return{items:o,tot:o.reduce((a,x)=>a+x.a,0)};
 }
 /* ---------- render ---------- */
@@ -924,10 +934,10 @@ const jamRem=x=>Math.max(0,(x.n-jamPaidN(x))*x.amt);
 const instRem=x=>Math.max(0,(x.n-(+x.paid||0))*x.amt);
 function dueList(from,to){
  const out=[];
- S.debts.filter(d=>!d.paid&&d.dir==='عليا'&&d.due).forEach(d=>{if(d.due<=to)out.push({d:d.due<from?from:d.due,a:rem(d),k:'debts'})});
- S.inst.forEach(x=>{const l=+x.paid||0;for(let i=0;i<x.n-l;i++){const k=mshift(x.last,i+1);const dd=k+'-'+pad(clampDay(k,x.day));if(dd<=to)out.push({d:dd<from?from:dd,a:+x.amt,k:'inst',late:dd<from})}});
- S.jam.forEach(x=>{for(let q=0;q<x.n;q++){const k=mshift(x.start,q);if(x.pays[k])continue;const dd=k+'-01';if(dd<=to)out.push({d:dd<from?from:dd,a:+x.amt,k:'jam',late:dd<from})}});
- S.rec.filter(x=>x.type==='expense').forEach(x=>{const k=nextK(x.last||mk(new Date()));const dd=k+'-'+pad(clampDay(k,x.day));if(dd<=to)out.push({d:dd<from?from:dd,a:+x.amount,k:'rec',late:dd<from})});
+ S.debts.filter(d=>!d.paid&&d.dir==='عليا'&&d.due).forEach(d=>{if(d.due<=to)out.push({d:d.due<from?from:d.due,a:rem(d),k:'debts',l:d.who,i:'i-arrow-r',late:d.due<from})});
+ S.inst.forEach(x=>{const l=+x.paid||0;for(let i=0;i<x.n-l;i++){const k=mshift(x.last,i+1);const dd=k+'-'+pad(clampDay(k,x.day));if(dd<=to)out.push({d:dd<from?from:dd,a:+x.amt,k:'inst',l:x.name,i:'i-cal',late:dd<from})}});
+ S.jam.forEach(x=>{for(let q=0;q<x.n;q++){const k=mshift(x.start,q);if(x.pays[k])continue;const dd=k+'-01';if(dd<=to)out.push({d:dd<from?from:dd,a:+x.amt,k:'jam',l:x.name,i:'i-users',late:dd<from})}});
+ S.rec.filter(x=>x.type==='expense').forEach(x=>{const k=nextK(x.last||mk(new Date()));const dd=k+'-'+pad(clampDay(k,x.day));if(dd<=to)out.push({d:dd<from?from:dd,a:+x.amount,k:'rec',l:x.title||x.category,i:'i-repeat',late:dd<from})});
  return out;
 }
 function commitSummary(){
@@ -1124,7 +1134,8 @@ function stats(){
  const ins=[];
  if(pc.cur<=0&&pc.prev>0)ins.push({i:'i-trend',t:`مفيش صرف صافي في الفترة دي — المرتجعات غطّت المصروف.`});
  else if(pc.prev>0){const dd=Math.round((pc.cur-pc.prev)/pc.prev*100);
-  ins.push({i:'i-trend',t:`${dd===0?`مصروفك زي ${pc.label} بالظبط`:`مصروفك ${dd<0?'أقل':'أكتر'} <b>${fmt(Math.abs(dd))}٪</b> من ${pc.label}`}${pc.like?' (نفس عدد الأيام)':''}${(!pc.partial&&dd<0)?' — كمّل كده وتوفر '+money(pc.prev-pc.cur):''}.`});}
+  const same=Math.abs(pc.cur-pc.prev)<0.005,gap=Math.abs(pc.cur-pc.prev);
+  ins.push({i:'i-trend',t:`${same?`مصروفك زي ${pc.label} بالظبط`:(dd===0?`مصروفك فرق ${money(gap)} ${pc.cur<pc.prev?'أقل':'أكتر'} من ${pc.label}، يعني أقل من ١٪`:`مصروفك ${dd<0?'أقل':'أكتر'} <b>${fmt(Math.abs(dd))}٪</b> من ${pc.label}`)}${pc.like?' (نفس عدد الأيام)':''}${(!pc.partial&&dd<0)?' — كمّل كده وتوفر '+money(pc.prev-pc.cur):''}.`});}
 
  if(ct.length&&tot>0)ins.push({i:'i-pulse',t:`أعلى بند عندك <b>${esc(ct[0][0])}</b> بـ ${money(ct[0][1])}، يعني ${fmt(Math.round(ct[0][1]/tot*100))}٪ من مصروفك.`});
  if(rawTot<0)ins.push({i:'i-info',t:`المرتجعات في الفترة دي أكتر من المصروف بـ ${money(-rawTot)} — يعني الفترة دي رجّعتلك فلوس.`});
@@ -1938,13 +1949,37 @@ function cycSheet(){sheet('بداية الشهر المالي',`<div class="lead
 /* ---------- pin ---------- */
 let locked=false;
 const hs=async p=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('mz'+p)))].map(b=>b.toString(16).padStart(2,'0')).join('');
-function lockNow(){if(!S.pin)return;locked=true;document.body.classList.add('locked');$('#lock').classList.add('show');const i=$('#lp');if(i){i.value='';setTimeout(()=>i.focus(),80)}}
-async function tryUnlock(){
- const v=$('#lp').value;if(v.length<4){$('#lerr').textContent='الرقم قصير — لازم ٤ أرقام على الأقل';return}
- if(await hs(v)===S.pin){locked=false;document.body.classList.remove('locked');$('#lock').classList.remove('show');$('#lerr').textContent=''}
- else{$('#lerr').textContent='الرقم مش صح'}
+let pinBuf='',pinMode='unlock',pinFirst='',pinFails=0,pinUntil=0;
+function pinDraw(){const d=$('#ldots');if(d)d.innerHTML=Array.from({length:Math.max(4,pinBuf.length)},(_,i)=>`<i class="${i<pinBuf.length?'on':''}"></i>`).join('');
+ const sub=$('#lksub');if(sub)sub.textContent=pinMode==='set'?(pinFirst?'أكّد الرقم السري':'اكتب رقم سري جديد (٤ أرقام على الأقل)'):'اكتب الرقم السري';}
+function pinPad(){const b=$('#lpad');if(!b)return;
+ const K=[1,2,3,4,5,6,7,8,9,'del',0,'ok'];
+ b.innerHTML=K.map(k=>k==='del'?`<button class="gh" onclick="pinKey('del')" aria-label="امسح">${ico('i-x')}</button>`:k==='ok'?`<button class="gh" onclick="pinKey('ok')" aria-label="تأكيد">${ico('i-check')}</button>`:`<button onclick="pinKey('${k}')">${toAr(k)}</button>`).join('');}
+function pinKey(k){if(Date.now()<pinUntil)return;
+ if(k==='del'){pinBuf=pinBuf.slice(0,-1);pinDraw();return}
+ if(k==='ok'){pinSubmit();return}
+ if(pinBuf.length>=12)return;pinBuf+=String(k);pinDraw();
+ if(pinMode==='unlock'&&S.pinLen&&pinBuf.length===+S.pinLen)pinSubmit();}
+async function pinSubmit(){
+ const v=pinBuf;
+ if(v.length<4){$('#lerr').textContent='الرقم قصير — لازم ٤ أرقام على الأقل';return}
+ if(pinMode==='set'){
+  if(!pinFirst){pinFirst=v;pinBuf='';$('#lerr').textContent='';pinDraw();return}
+  if(pinFirst!==v){pinFirst='';pinBuf='';$('#lerr').textContent='الرقمين مش زي بعض — جرّب تاني';pinDraw();return}
+  S.pin=await hs(v);S.pinLen=v.length;pinFirst='';pinBuf='';save();pinMode='unlock';pinDraw();
+  $('#lock').classList.remove('show');document.body.classList.remove('locked');locked=false;lockSheet();toast('اتفعّل القفل');return;
+ }
+ if(await hs(v)===S.pin){pinBuf='';pinFails=0;pinUntil=0;$('#lerr').textContent='';locked=false;document.body.classList.remove('locked');$('#lock').classList.remove('show');return}
+ pinBuf='';pinFails++;pinDraw();
+ if(pinFails>=5){const w=Math.min(120,15*(pinFails-4));pinUntil=Date.now()+w*1000;
+  $('#lerr').textContent='محاولات كتير — استنى '+toAr(w)+' ثانية';
+  const t=setInterval(()=>{if(Date.now()>=pinUntil){clearInterval(t);$('#lerr').textContent='';pinFails=0}},1000)}
+ else $('#lerr').textContent='الرقم مش صح';
 }
-async function setPin(){const p=prompt('اكتب رقم سري (٤ أرقام أو أكتر)');if(p&&p.length>=4){S.pin=await hs(p);save();lockSheet();toast('اتفعّل القفل')}}
+function lockNow(){if(!S.pin)return;locked=true;pinMode='unlock';pinBuf='';pinFirst='';pinPad();pinDraw();
+ document.body.classList.add('locked');$('#lock').classList.add('show');}
+function tryUnlock(){pinSubmit()}
+function setPin(){pinMode='set';pinFirst='';pinBuf='';$('#lerr').textContent='';pinPad();pinDraw();$('#lock').classList.add('show');document.body.classList.add('locked')}
 function clearPin(){if(confirm('إلغاء القفل؟')){S.pin='';locked=false;document.body.classList.remove('locked');$('#lock').classList.remove('show');save();lockSheet()}}
 function lockSheet(){sheet('قفل الخصوصية',`<div class="lead">ده قفل شاشة: بيمنع اللي ماسك تليفونك يشوف أرقامك. مش تشفير — بياناتك متخزنة على جهازك، واللي عنده الجهاز ويعرف يفتح أدوات المتصفح يقدر يوصلها. القفل بيشتغل لما تفتح التطبيق، ولما ترجع له بعد ما تسيبه.</div>
  ${S.pin?'<button class="pri" style="margin:0" onclick="setPin()">تغيير الرقم السري</button><button class="sec" onclick="clearPin()">إلغاء القفل</button>':'<button class="pri" style="margin:0" onclick="setPin()">تفعيل القفل</button>'}`)}
