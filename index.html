@@ -600,6 +600,10 @@ function syncDates(){
   sp.style.opacity=inp.value?1:.5;
  });
 }
+const tabTick=()=>{if(document.querySelector('.segtabs'))syncTabs()};
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(tabTick);
+window.addEventListener('load',tabTick);
+window.addEventListener('resize',tabTick);
 document.addEventListener('input',e=>{if(e.target&&e.target.type==='date')syncDates()},true);
 document.addEventListener('change',e=>{if(e.target&&e.target.type==='date')syncDates()},true);
 function syncTabs(){
