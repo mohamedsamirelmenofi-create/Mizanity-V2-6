@@ -872,7 +872,7 @@ function home(){
   ${isCur?`<div class="perday">${av<=0?'الالتزامات الجاية أكبر من المتاح':leftDays>1?'يعني <b>'+fmt(Math.floor(av/leftDays))+'</b> '+esc(S.cur)+' في اليوم · باقي '+fmt(leftDays)+' يوم':'آخر يوم في الدورة'}</div>`:''}
   ${bud?`<div onclick="go('bud')" style="cursor:pointer"><div class="bar ${ex>bud?'over':''}"><i style="width:${pct}%"></i></div><div class="barlab"><span>${fmt(pctRaw)}٪ من الميزانية</span><span>${ex>bud?'تجاوزت '+money(ex-bud):'فاضل '+money(bud-ex)} ›</span></div></div>`:`<div class="barlab" onclick="go('bud')" style="cursor:pointer"><span>لسه محددتش ميزانية الشهر</span><a style="color:#F2CB78;font-weight:700">حددها ›</a></div>`}
  </div>
- <div class="totsum"><span>إجمالي أرصدتك (${fmt(S.accts.length)} ${S.accts.length===1?'حساب':'حسابات'})${rv?`<small style="display:block;font-size:11px;color:var(--ink3);margin-top:2px">منها محجوز ${money(rv)} — متاح ${money(availBal())}</small>`:''}</span><b class="${totBal()<0?'neg':''}">${fmt(totBal())} ${esc(S.cur)}</b></div>
+ <div class="totsum"><span>إجمالي أرصدتك${rv?`<small style="display:block;font-size:11px;color:var(--ink3);margin-top:2px">منها محجوز ${money(rv)} — متاح ${money(availBal())}</small>`:''}</span><b class="${totBal()<0?'neg':''}">${fmt(totBal())} ${esc(S.cur)}</b></div>
  <div class="accs">${S.accts.map(a=>`<div class="acc" onclick="acctsSheet()" style="cursor:pointer"><small>${ico(acctIcon(a.n))}${esc(a.n)}</small><b class="${bal(a.id)<0?'neg':''}">${fmt(bal(a.id))}</b>${(resv(a)&&bal(a.id)>0)?`<small style="opacity:.75;font-size:10.5px">محجوز ${fmt(resv(a))}</small>`:''}</div>`).join('')}</div>
  ${notes.length?notes.slice(0,3).map(n=>`<div class="note" ${n.a} style="cursor:pointer;margin-top:10px">${ico(n.i)}<div>${n.t}</div></div>`).join(''):''}
  <div class="sh"><h2>سجّل بسرعة</h2></div>
@@ -1405,7 +1405,7 @@ function budgetSheet(){
  <div class="flab">بداية الدورة</div>
  <div class="field">${ico('i-cal')}<input id="cycd" type="text" inputmode="decimal" data-num placeholder="٢٤" value="${toAr(payDay()||24)}"><span style="font-size:11px;color:var(--ink3);white-space:nowrap">يوم من الشهر</span></div>
  <div class="lead" style="font-size:11.5px;margin-top:-2px">الدورة من يوم ${fmt(payDay()||24)} من الشهر لحد اليوم اللي قبله في الشهر اللي بعده. غيّر الرقم هنا وكل حاجة في التطبيق تتبعيه.</div>
- <button class="sec" onclick="sugB()">اقترح من متوسط آخر ٣ شهور</button>
+ <button class="sec" onclick="sugB()">اقترح من متوسط صرفك في آخر ٣ شهور</button>
  <button class="sec" onclick="budDistribute()">وزّع المرن على الفئات<span class="v">${money(_c.flex)}</span></button>
  ${(S.budgets[prevK(sel)]||0)>0?`<button class="sec" onclick="copyBud()">انسخ ميزانية الدورة اللي فاتت<span class="v">${money(S.budgets[prevK(sel)])}</span></button>`:''}
  <button class="sec" onclick="rollB()">رحّل متبقي الدورة اللي فاتت</button>
@@ -1568,7 +1568,7 @@ function budStart(c){
   <div class="budstart-h">${ico('i-target')}حدد ميزانية ${mname()}</div>
   <div class="lead">اكتب المبلغ اللي عايز تصرفه الشهر ده. الالتزامات اللي عليك (أقساط، جمعيات، ديون، فواتير متكررة) بتتحسب لوحدها، والباقي هو اللي تصرفه براحتك.</div>
   <div class="amtbig"><input id="bsa" type="text" inputmode="decimal" data-num enterkeyhint="done" oninput="amtHint(this)"><div class="amthint">اكتب المبلغ</div><div class="cur">${esc(S.cur)}</div></div>
-  <div class="chips">${inc>0?`<button class="chip" onclick="budFill(${Math.round(inc)})">دخلك الشهر ده ${fmt(Math.round(inc))}</button>`:''}${sug>0?`<button class="chip" onclick="budFill(${sug})">متوسط ٣ شهور ${fmt(sug)}</button>`:''}${c.committed>0?`<button class="chip" onclick="budFill(${Math.round(c.committed)})">التزاماتك ${fmt(Math.round(c.committed))}</button>`:''}</div>
+  <div class="chips">${inc>0?`<button class="chip" onclick="budFill(${Math.round(inc)})">دخلك الشهر ده ${fmt(Math.round(inc))}</button>`:''}${sug>0?`<button class="chip" onclick="budFill(${sug})">متوسط صرفك في ٣ شهور ${fmt(sug)}</button>`:''}${c.committed>0?`<button class="chip" onclick="budFill(${Math.round(c.committed)})">التزاماتك ${fmt(Math.round(c.committed))}</button>`:''}</div>
   <button class="pri" onclick="budSet()">حدد الميزانية</button>
  </div>
  <div class="sh"><h2>إزاي بتشتغل</h2></div>
