@@ -162,6 +162,9 @@ input[type=month]::-webkit-calendar-picker-indicator{opacity:0;position:absolute
 .field input{border:0;background:none;width:100%;outline:none;font-size:13px}
 .field select{flex:1;min-width:0;border:0;background:none;outline:none;font-size:13.5px;color:inherit;appearance:none;-webkit-appearance:none;padding:0}
 .field svg{width:15px;height:15px;opacity:.6}
+.dfield>input[type=date]{color:transparent;-webkit-text-fill-color:transparent}
+.dfield>.dval{position:absolute;inset:0;display:flex;align-items:center;padding-inline-start:35px;padding-inline-end:13px;font-size:13.5px;color:var(--ink);pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:420px){.dfield>.dval{font-size:14px}}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .seg.seg4{grid-template-columns:repeat(4,1fr)}
 .srow{display:flex;gap:7px;align-items:center;margin-top:7px}
@@ -588,6 +591,25 @@ function upcoming(K){
 let sel=mk(new Date()),view='home',allM=false,pt='debts',_lastHero='';
 function go(v){view=v;render();scrollTo({top:0,behavior:'instant'})}
 function setMonth(v){sel=v;RC={};render()}
+function syncDates(){
+ $$('.field>input[type=date]').forEach(inp=>{
+  const f=inp.parentElement;
+  if(!f.classList.contains('dfield')){f.classList.add('dfield');const sp=document.createElement('span');sp.className='dval';f.appendChild(sp);}
+  const sp=f.querySelector('.dval');if(!sp)return;
+  sp.textContent=inp.value?fdLong(inp.value):'اختار تاريخ';
+  sp.style.opacity=inp.value?1:.5;
+ });
+}
+document.addEventListener('input',e=>{if(e.target&&e.target.type==='date')syncDates()},true);
+document.addEventListener('change',e=>{if(e.target&&e.target.type==='date')syncDates()},true);
+function syncTabs(){
+ const w=document.querySelector('.segtabs');if(!w)return;
+ const b=w.querySelector('button.on');if(!b)return;
+ const wr=w.getBoundingClientRect(),br=b.getBoundingClientRect();
+ if(br.left>=wr.left&&br.right<=wr.right)return;
+ const pad=6;
+ w.scrollLeft+=br.left<wr.left?-(wr.left-br.left+pad):(br.right-wr.right+pad);
+}
 function render(){
  const m=$('#month');if(m){m.value=sel;if(![...m.options].some(o=>o.value===sel)){const o=document.createElement('option');o.value=sel;o.textContent=mlab(sel);m.append(o);m.value=sel}}
  $('#app').innerHTML=({home,tx,plan,stats,more})[view]();
@@ -595,6 +617,8 @@ function render(){
  if(view==='tx')tl();
  $('#nav').innerHTML=navHTML();
  document.body.classList.toggle('locked',!!(S.pin&&locked));
+ if(document.querySelector('.segtabs'))requestAnimationFrame(syncTabs);
+ syncDates();
 }
 const navHTML=()=>[['home','الرئيسية','i-home'],['tx','الحركات','i-tx'],null,['plan','الالتزامات','i-plan'],['stats','التقارير','i-chart']]
  .map(x=>x?`<button class="it ${view===x[0]?'on':''}" onclick="go('${x[0]}')"><span class="icw">${ico(x[2],'')}</span>${x[1]}</button>`
@@ -986,7 +1010,7 @@ document.addEventListener('keydown',e=>{
 function toast(m,f){uf=f;const t=$('#toast');t.innerHTML=esc(m)+(f?'<a onclick="uf&&uf();uf=null;$(\'#toast\').style.display=\'none\'">تراجع</a>':'');t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>{t.style.display='none';uf=null},f?6000:2600)}
 function dl(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click()}
 function sheet(t,h){$('#shb').innerHTML=`<div class="grab"></div><div class="hd2"><h3>${t}</h3><button class="xbtn" onclick="closeS()" aria-label="إغلاق">${ico('i-x')}</button></div>${h}`;$('#sh').classList.add('show');$('#shb').scrollTop=0;
- $$('#shb [data-num]').forEach(el=>{if(el.value!==''){el.dataset.v=toLat(el.value);el.value=toAr(el.dataset.v)}})}
+ $$('#shb [data-num]').forEach(el=>{if(el.value!==''){el.dataset.v=toLat(el.value);el.value=toAr(el.dataset.v)}});syncDates()}
 const closeS=()=>$('#sh').classList.remove('show');
 const opt=(v,s)=>`<option ${String(v)===String(s)?'selected':''}>${esc(v)}</option>`;
 const aopt=s=>S.accts.map(a=>`<option value="${a.id}" ${a.id===s?'selected':''}>${esc(a.n)}</option>`).join('');
