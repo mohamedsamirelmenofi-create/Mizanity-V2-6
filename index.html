@@ -198,6 +198,7 @@ input[type=month]::-webkit-calendar-picker-indicator{opacity:0;position:absolute
 .psum .k svg{width:15px;height:15px;opacity:.75}
 .psum .v{font-size:31px;font-weight:700;letter-spacing:-1px;margin-top:3px;display:flex;align-items:baseline;gap:5px;line-height:1.2}
 .psum .v span{font-size:13px;font-weight:600;color:var(--ink3)}
+.psum .psub{font-size:11px;color:var(--ink3);margin-top:1px}
 .psum .g{display:grid;grid-template-columns:repeat(3,1fr);margin-top:12px;background:var(--surface2);border-radius:14px;padding:9px 0}
 .psum .g>div{padding:0 10px;min-width:0}
 .psum .g>div+div{border-inline-start:1px solid var(--line)}
@@ -529,7 +530,7 @@ function cycleStart(K){
  if(S.cyc===0)return K+'-01';
  const pd=payDay(),sal=salaryIn(K);
  if(!pd)return sal||(K+'-01');
- if(sal&&Math.abs(+sal.slice(8)-pd)<=10)return sal;
+ if(sal&&Math.abs(+sal.slice(8)-pd)<=5)return sal;
  return K+'-'+pad(clampDay(K,pd));
 }
 function rng(K){
@@ -737,8 +738,8 @@ const instRem=x=>Math.max(0,(x.n-(+x.paid||0))*x.amt);
 function dueList(from,to){
  const out=[];
  S.debts.filter(d=>!d.paid&&d.dir==='عليا'&&d.due).forEach(d=>{if(d.due<=to)out.push({d:d.due<from?from:d.due,a:rem(d),k:'debts'})});
- S.inst.forEach(x=>{const l=+x.paid||0;for(let i=0;i<x.n-l;i++){const k=mshift(x.last,i+1);const dd=k+'-'+pad(clampDay(k,x.day));if(dd>=from&&dd<=to)out.push({d:dd,a:+x.amt,k:'inst'})}});
- S.jam.forEach(x=>{for(let q=0;q<x.n;q++){const k=mshift(x.start,q);if(x.pays[k])continue;const dd=k+'-01';if(dd>=from&&dd<=to)out.push({d:dd,a:+x.amt,k:'jam'})}});
+ S.inst.forEach(x=>{const l=+x.paid||0;for(let i=0;i<x.n-l;i++){const k=mshift(x.last,i+1);const dd=k+'-'+pad(clampDay(k,x.day));if(dd<=to)out.push({d:dd<from?from:dd,a:+x.amt,k:'inst',late:dd<from})}});
+ S.jam.forEach(x=>{for(let q=0;q<x.n;q++){const k=mshift(x.start,q);if(x.pays[k])continue;const dd=k+'-01';if(dd<=to)out.push({d:dd<from?from:dd,a:+x.amt,k:'jam',late:dd<from})}});
  return out;
 }
 function commitSummary(){
@@ -756,6 +757,7 @@ function plan(){
  <div class="psum">
   <div class="k">${ico('i-plan')} إجمالي الالتزامات</div>
   <div class="v">${fmt(s.total)}<span>${esc(S.cur)}</span></div>
+  <div class="psub">شامل اللي جاي في الخطط، مش المستحق دلوقتي بس</div>
   <div class="g">
    <div><small>مستحق في الدورة</small><b>${fmt(s.dueC)}</b></div>
    <div><small>خلال ٣٠ يوم</small><b>${fmt(s.due30)}</b></div>
@@ -842,7 +844,7 @@ function planItemRow(i,j){
    <small>${paid>0?`اتدفع ${money(paid)} من ${money(x.a)}`:`تكلفة ${money(x.a)}`}</small></div>
    <div class="cmt-a"><b class="${done?'pos':''}">${done?'خلص':money(rm)}</b><small>${done?'تم':'باقي'}</small></div></div>
   ${paid>0?`<div class="trk"><i style="width:${pct}%"></i></div>`:''}
-  <div class="pitem-acts">${done?`<span class="donechip">${ico('i-check')} خلص</span>`:`<button class="abtn pri2" onclick="planPay(${i},${j})">سجل دفعة</button>`}
+  <div class="pitem-acts">${!(+x.a>0)?`<button class="abtn" onclick="planEdit(${i},${j})">حدد التكلفة</button>`:done?`<span class="donechip">${ico('i-check')} خلص</span>`:`<button class="abtn pri2" onclick="planPay(${i},${j})">سجل دفعة</button>`}
    ${paid>0?`<button class="ibtn" onclick="planPays(${i},${j})" aria-label="الدفعات" title="الدفعات">${ico('i-clock')}</button>`:''}
    <button class="ibtn" onclick="planEdit(${i},${j})" aria-label="تعديل التكلفة" title="تعديل التكلفة">${ico('i-tag')}</button>
    <button class="ibtn" onclick="planDelItem(${i},${j})" aria-label="حذف البند" title="حذف البند">${ico('i-trash')}</button></div>
@@ -1128,7 +1130,7 @@ function delTx(id){
  const i=S.records.indexOf(r);S.records=S.records.filter(x=>x.id!==id);
  if(r.src&&r.src.k==='plan'){const P=S.plans.find(p=>p.id===r.src.pid),it=P&&(P.items||[]).find(x=>x.id===r.src.iid);
   if(it){const before=it.paid;it.paid=Math.max(0,itemPaid(it)-+r.amount);it.p=itemDone(it);save();closeS();render();
-   toast('اتحذفت الدفعة',()=>{it.paid=before;it.p=itemDone(it);save();render();toast('رجعت')});return}}
+   toast('اتحذفت الدفعة',()=>{S.records.splice(i,0,r);it.paid=before;it.p=itemDone(it);save();render();toast('رجعت')});return}}
  const s=srcOf(r);
  if(s&&r.mk){s.skip=[...new Set([...(s.skip||[]),r.mk])];if(r.src.k==='inst')s.paid=Math.max(0,s.paid-1);if(!s.last||s.last<r.mk)s.last=r.mk}
  save();closeS();render();
@@ -1396,11 +1398,12 @@ const delRec=i=>{if(confirm('إيقاف التكرار؟')){S.rec.splice(i,1);sa
 function planPay(i,j){
  const P=S.plans[i],x=P&&P.items[j];if(!x)return;
  const r=itemRem(x);
+ if(!(+x.a>0))return toast('حدد تكلفة البند الأول');
  if(!(r>0))return toast('البند متسدد خلاص');
  sheet('تسجيل دفعة — '+esc(x.n),
  `<div class="lead">تكلفة البند ${money(x.a)}، اتدفع ${money(itemPaid(x))}، الباقي ${money(r)}</div>
  <div class="flab">المبلغ</div><div class="field">${ico('i-cur')}<input id="dpv" type="text" inputmode="decimal" data-num placeholder="٠" value="${Math.round(r)}"></div>
- <div class="flab">من حساب</div><div class="field">${ico('i-cash')}<select id="dpa">${aopt(S.accts[0].id)}</select></div>
+ <div class="flab">من حساب</div><div class="field">${ico('i-cash')}<select id="dpa">${aopt(S.lastAcct||S.accts[0].id)}</select></div>
  <div class="flab">التاريخ</div><div class="field">${ico('i-cal')}<input id="dpd" type="date" value="${today()}"></div>
  <div class="cta"><button onclick="doPlanPay(${i},${j})">سجّل الدفعة</button></div>`);
 }
@@ -1420,7 +1423,7 @@ function planPays(i,j){
  const L=S.records.filter(r=>r.src&&r.src.k==='plan'&&r.src.iid===x.id).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
  sheet('دفعات — '+esc(x.n),
  `<div class="lead">اتدفع ${money(itemPaid(x))} من ${money(x.a)}، الباقي ${money(itemRem(x))}</div>
- ${L.length?L.map(r=>`<div class="row"><div class="ic">${ico('i-cash')}</div><div class="tx"><b>${money(r.amount)}</b><small>${fdLong(r.date)} · ${esc(an(r.acct))}</small></div><button class="ibtn" onclick="delPay('${r.id}',${i},${j})" aria-label="حذف الدفعة">${ico('i-trash')}</button></div>`).join(''):'<div class="empty">مفيش دفعات على البند</div>'}
+ ${L.length?L.map(r=>`<div class="row"><div class="ic">${ico('i-cash')}</div><div class="tx"><b>${money(r.amount)}</b><small>${fdLong(r.date)}، ${esc(an(r.acct))}</small></div><button class="ibtn" onclick="delPay('${r.id}',${i},${j})" aria-label="حذف الدفعة">${ico('i-trash')}</button></div>`).join(''):'<div class="empty">مفيش دفعات على البند</div>'}
  <div class="cta"><button onclick="planPay(${i},${j})">دفعة جديدة</button></div>`);
 }
 function delPay(id,i,j){
