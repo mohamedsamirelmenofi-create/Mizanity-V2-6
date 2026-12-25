@@ -874,9 +874,9 @@ function repeatLast(){
 }
 /* ---------- transactions ---------- */
 function fl(){
- const q=($('#fq')?.value||'').trim(),t=$('#ft2')?.value||'',c=$('#fc2')?.value||'',ac=$('#fa2')?.value||'';
+ const q=($('#fq')?.value||'').trim(),t=$('#ft2')?.value||'',c=$('#fc2')?.value||'',ac=$('#fa2')?.value||'',mn=nv('fmin'),mx=nv('fmax');
  const df=$('#fdf')?.value||'',dt=$('#fdt')?.value||'',g=rng(sel);
- return S.records.filter(r=>((df||dt)?(!df||r.date>=df)&&(!dt||r.date<=dt):(allM||inR(r,g)))&&(!t||r.type===t)&&(!c||r.category===c||(Array.isArray(r.parts)&&r.parts.some(p=>p.category===c)))&&(!ac||r.acct===ac||r.to===ac)&&(!q||(r.title||'').includes(q)||String(r.category).includes(q)||String(r.amount).includes(q)||an(r.acct).includes(q)));
+ return S.records.filter(r=>((df||dt)?(!df||r.date>=df)&&(!dt||r.date<=dt):(allM||inR(r,g)))&&(!t||r.type===t)&&(!c||r.category===c||(Array.isArray(r.parts)&&r.parts.some(p=>p.category===c)))&&(!ac||r.acct===ac||r.to===ac)&&(!mn||+r.amount>=mn)&&(!mx||+r.amount<=mx)&&(!q||(r.title||'').includes(q)||String(r.category).includes(q)||String(r.amount).includes(q)||an(r.acct).includes(q)));
 }
 const tl=()=>{const L=fl();$('#tl').innerHTML=listHTML(L);$('#ts').textContent=L.length+' حركة'};
 function listHTML(L){
@@ -895,6 +895,10 @@ function tx(){
   <div class="two">
    <select id="ft2" class="field" onchange="tl()"><option value="">كل الأنواع</option><option value="income">دخل</option><option value="expense">مصروف</option><option value="transfer">تحويل</option><option value="refund">مرتجع</option></select>
    <select id="fc2" class="field" onchange="tl()"><option value="">كل الفئات</option>${S.cats.map(c=>`<option>${esc(c.n)}</option>`).join('')}</select>
+  </div>
+  <div class="two" style="margin-top:8px">
+   <div class="field">${ico('i-cur')}<input id="fmin" type="text" inputmode="decimal" data-num placeholder="من مبلغ" oninput="tl()"></div>
+   <div class="field">${ico('i-cur')}<input id="fmax" type="text" inputmode="decimal" data-num placeholder="لمبلغ" oninput="tl()"></div>
   </div>
   <div class="two" style="margin-top:8px">
    <div class="field">${ico('i-cal')}<input id="fdf" type="date" onchange="tl()"></div>
@@ -1371,6 +1375,7 @@ function budgetSheet(){
  <div class="lead" style="font-size:11.5px;margin-top:-2px">الدورة من يوم ${fmt(payDay()||24)} من الشهر لحد اليوم اللي قبله في الشهر اللي بعده. غيّر الرقم هنا وكل حاجة في التطبيق تتبعيه.</div>
  <button class="sec" onclick="sugB()">اقترح من متوسط آخر ٣ شهور</button>
  <button class="sec" onclick="budDistribute()">وزّع المرن على الفئات<span class="v">${money(_c.flex)}</span></button>
+ ${(S.budgets[prevK(sel)]||0)>0?`<button class="sec" onclick="copyBud()">انسخ ميزانية الدورة اللي فاتت<span class="v">${money(S.budgets[prevK(sel)])}</span></button>`:''}
  <button class="sec" onclick="rollB()">رحّل متبقي الدورة اللي فاتت</button>
  <div class="flab">حد لكل فئة (بيتكرر كل شهر)</div>
  ${S.cats.map(c=>`<div class="field" style="margin-bottom:7px;justify-content:space-between">${ico(catIcon(c.n))}<span style="flex:1">${esc(c.n)}</span><input type="text" inputmode="decimal" data-num class="cbi" data-c="${esc(c.n)}" value="${cbOf(sel,c.n)||''}" style="text-align:end;max-width:110px"></div>`).join('')}
@@ -1384,6 +1389,12 @@ function saveB(){S.budgets[sel]=nv('bt')||0;
   else if(S.cbM&&S.cbM[sel])delete S.cbM[sel][i.dataset.c]});
  save();closeS();render()}
 function sugB(){const v=[1,2,3].reduce((a,i)=>a+sum(ML(mshift(sel,-i)),'expense'),0)/3;$('#bt').value=toAr(Math.round(v/50)*50);toast('متوسط صرفك '+money(v))}
+function copyBud(){
+ const k=prevK(sel),b=+(S.budgets[k]||0),m=(S.cbM&&S.cbM[k])||null;
+ if(!b&&(!m||!Object.keys(m).length))return toast('مفيش ميزانية للدورة اللي فاتت');
+ S.budgets[sel]=b;if(m)S.cbM=S.cbM||{},S.cbM[sel]={...m};
+ save();closeS();render();toast(b?('نسخت ميزانية الدورة اللي فاتت — '+money(b)):'نسخت حدود الفئات من الدورة اللي فاتت');
+}
 function rollB(){const k=prevK(sel),b=S.budgets[k]||0;if(!b)return toast('مفيش ميزانية للدورة اللي فاتت');
  if((S.rolled||[]).includes(sel))return toast('رحّلت متبقي الدورة اللي فاتت خلاص للدورة دي');
  const l=Math.round(b-sum(ML(k),'expense'));
@@ -1594,12 +1605,23 @@ function budPage(){
 }
 function catsSheet(){
  sheet('الفئات',`<div class="lead">الفئات بتتطبق على الحركات الجديدة. الحركات القديمة بتحتفظ بفئتها.</div>
- ${S.cats.map((c,i)=>`<div class="row"><div class="ic">${ico(catIcon(c.n))}</div><div class="tx"><b>${esc(c.n)}</b></div><button class="xbtn" onclick="catDel(${i})">${ico('i-trash')}</button></div>`).join('')}
+ ${S.cats.map((c,i)=>`<div class="row"><div class="ic">${ico(catIcon(c.n))}</div><div class="tx"><b>${esc(c.n)}</b></div><button class="xbtn" onclick="catRename(${i})" aria-label="تغيير الاسم">${ico('i-tag')}</button><button class="xbtn" onclick="catDel(${i})">${ico('i-trash')}</button></div>`).join('')}
  <div class="flab">فئة جديدة</div>
  <div class="two"><div class="field"><input id="cn" placeholder="اسم الفئة"></div><div class="field"><input id="ce" placeholder="رمز (اختياري)" maxlength="2"></div></div>
  <button class="pri" onclick="catAdd()">إضافة</button>`);
 }
 function catAdd(){if(stBlock())return;const n=($('#cn').value||'').trim();if(!n)return toast('اكتب الاسم');if(S.cats.some(c=>c.n===n))return toast('الفئة موجودة');S.cats.push({n,i:$('#ce').value||'🧾'});save();catsSheet();render();toast('اتضافت')}
+function catRename(i){
+ const c=S.cats[i];if(!c)return;
+ const v=prompt('الاسم الجديد للفئة',c.n);if(v===null)return;
+ const nn=String(v).trim();if(!nn||nn===c.n)return;
+ if(S.cats.some(x=>x.n===nn))return toast('في فئة بالاسم ده');
+ S.records.forEach(r=>{if(r.category===c.n)r.category=nn;if(Array.isArray(r.parts))r.parts.forEach(p=>{if(p.category===c.n)p.category=nn})});
+ if(S.cb&&S.cb[c.n]!=null){S.cb[nn]=S.cb[c.n];delete S.cb[c.n]}
+ Object.keys(S.cbM||{}).forEach(k=>{const m=S.cbM[k];if(m&&m[c.n]!=null){m[nn]=m[c.n];delete m[c.n]}});
+ if(S.lastCat===c.n)S.lastCat=nn;c.n=nn;
+ save();catsSheet();render();toast('اتغيّر الاسم في كل الحركات');
+}
 function catDel(i){const c=S.cats[i];if(S.records.some(r=>r.category===c.n||(Array.isArray(r.parts)&&r.parts.some(p=>p.category===c.n))))return toast('في حركات على الفئة دي — مينفعش تتمسح');S.cats.splice(i,1);save();catsSheet();render()}
 function acctsSheet(){
  sheet('الحسابات',`<div class="card" style="margin-bottom:10px"><div class="row"><div class="tx"><b>الكاش كله</b><small>مجموع كل الحسابات، بالسالب والموجب</small></div><div class="amt ${totBal()<0?'neg':''}" style="font-size:17px">${money(totBal())}</div></div>${resvTot()?`<div class="row"><div class="tx"><b>المحجوز</b><small>فلوسك، بس مش محسوبة ضمن المتاح للصرف</small></div><div class="amt">${money(resvTot())}</div></div><div class="row"><div class="tx"><b>المتاح للصرف</b></div><div class="amt">${money(availBal())}</div></div>`:''}</div>
