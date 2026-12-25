@@ -1,13 +1,11 @@
 // ميزانيتي — offline shell
 // Everything the app needs is listed here and cached at install time, so a cold
 // start with no network renders every screen and generates a PDF.
-const V = 'mz-v6-1';
+const V = 'mz-v6-2';
 const SHELL = [
   './',
   './index.html',
   './manifest.json',
-  './fonts/naskh-arabic.woff2',
-  './fonts/naskh-latin.woff2',
   './icon-192.png',
   './icon-512.png',
   './icon-maskable-192.png',
