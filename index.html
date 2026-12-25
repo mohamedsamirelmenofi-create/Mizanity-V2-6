@@ -494,7 +494,7 @@ function migrate(noBk){
  S.plans.forEach(P=>{(P.items||[]).forEach(x=>{
   if(!x.id)x.id=uid();
   if(x.paid===undefined||x.paid===null)x.paid=x.p?+x.a||0:0;
-  x.paid=Math.max(0,+x.paid||0);
+  x.paid=Math.min(Math.max(0,+x.paid||0),Math.max(0,+x.a||0));
   if(+x.a>0&&x.paid>=+x.a-0.005)x.p=true;
  })});
  if(!S.imgOff){S.records.forEach(r=>{delete r.img;delete r.imgId});S.imgOff=1;idb().then(d=>{try{const t=d.transaction('img','readwrite');t.objectStore('img').clear()}catch(e){}}).catch(()=>{})}
@@ -755,9 +755,9 @@ function plan(){
  const s=commitSummary();
  return `<div class="sh" style="margin-top:4px"><h2 style="font-size:19px">الالتزامات والخطط</h2></div>
  <div class="psum">
-  <div class="k">${ico('i-plan')} إجمالي الالتزامات</div>
+  <div class="k">${ico('i-plan')} المتبقي من التزاماتك</div>
   <div class="v">${fmt(s.total)}<span>${esc(S.cur)}</span></div>
-  <div class="psub">شامل اللي جاي في الخطط، مش المستحق دلوقتي بس</div>
+  <div class="psub">شامل اللي جاي في الخطط، وبعد اللي دفعته</div>
   <div class="g">
    <div><small>مستحق في الدورة</small><b>${fmt(s.dueC)}</b></div>
    <div><small>خلال ٣٠ يوم</small><b>${fmt(s.due30)}</b></div>
@@ -1384,8 +1384,10 @@ const delPlan=i=>{const P=S.plans[i];if(!P)return;
  S.records.forEach(r=>{if(r.src&&r.src.k==='plan'&&r.src.pid===P.id)delete r.src});
  S.plans.splice(i,1);save();render()};
 const planTog=(i,j)=>{S.plans[i].items[j].p=!S.plans[i].items[j].p;save();render()};
-const planEdit=(i,j)=>{const x=S.plans[i].items[j],v=prompt('تكلفة "'+x.n+'"',x.a);
- if(v!==null&&+v>=0){x.a=+v;if(+x.a>0&&itemPaid(x)>=+x.a-0.005)x.p=true;else x.p=false;save();render()}};
+const planEdit=(i,j)=>{const x=S.plans[i].items[j],paid=itemPaid(x),v=prompt('تكلفة "'+x.n+'"',x.a);
+ if(v===null||!(+v>=0))return;
+ if(+v<paid-0.005)return toast('التكلفة أقل من اللي اتدفع ('+money(paid)+')');
+ x.a=+v;if(+x.a>0&&paid>=+x.a-0.005)x.p=true;else x.p=false;save();render()};
 const planDelItem=(i,j)=>{const P=S.plans[i],x=P&&P.items[j];if(!x)return;
  const n=S.records.filter(r=>r.src&&r.src.k==='plan'&&r.src.iid===x.id).length;
  if(!confirm(n?'حذف البند؟ ال'+fmt(n)+' دفعة المسجلة هتفضل حركات عادية في حسابك.':'حذف البند؟'))return;
