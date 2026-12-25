@@ -1095,7 +1095,7 @@ function stats(){
  const ins=[];
  if(pc.cur<=0&&pc.prev>0)ins.push({i:'i-trend',t:`مفيش صرف صافي في الفترة دي — المرتجعات غطّت المصروف.`});
  else if(pc.prev>0){const dd=Math.round((pc.cur-pc.prev)/pc.prev*100);
-  ins.push({i:'i-trend',t:`مصروفك ${dd<=0?'أقل':'أكتر'} <b>${fmt(Math.abs(dd))}٪</b> من ${pc.label}${pc.partial?' (نفس عدد الأيام)':''}${(!pc.partial&&dd<0)?' — كمّل كده وتوفر '+money(pc.prev-pc.cur):''}.`});}
+  ins.push({i:'i-trend',t:`مصروفك ${dd<=0?'أقل':'أكتر'} <b>${fmt(Math.abs(dd))}٪</b> من ${pc.label}${pc.like?' (نفس عدد الأيام)':''}${(!pc.partial&&dd<0)?' — كمّل كده وتوفر '+money(pc.prev-pc.cur):''}.`});}
 
  if(ct.length&&tot>0)ins.push({i:'i-pulse',t:`أعلى بند عندك <b>${esc(ct[0][0])}</b> بـ ${money(ct[0][1])}، يعني ${fmt(Math.round(ct[0][1]/tot*100))}٪ من مصروفك.`});
  if(rawTot<0)ins.push({i:'i-info',t:`المرتجعات في الفترة دي أكتر من المصروف بـ ${money(-rawTot)} — يعني الفترة دي رجّعتلك فلوس.`});
