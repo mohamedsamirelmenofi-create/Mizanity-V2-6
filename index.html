@@ -835,7 +835,7 @@ function home(){
   <div class="big">${fmt(av)} <span>${esc(S.cur)}</span></div>
   <div class="split">
    <div><small>الدخل</small><b>${fmt(inc)}</b></div>
-   <div><small>المصروف</small><b>${fmt(Math.max(0,ex))}</b></div>
+   <div><small>المصروف</small><b>${fmt(ex)}</b></div>
    <div><small>الصافي</small><b style="color:${inc-ex>=0?'var(--hero-net-pos)':'var(--hero-net-neg)'}">${fmt(inc-ex)}</b></div>
   </div>
   ${!isCur?`<div class="perday" style="opacity:.85">الأرقام تحت لشهر ${esc(mname())} — المتاح فوق بيخص النهارده</div>`:''}
@@ -1106,9 +1106,9 @@ function periodCompare(){
  return{cur,prev:sum(w.list,'expense'),partial:w.partial,like:w.like,label:w.label};
 }
 function stats(){
- const {list:L,label}=statList(),rawTot=sum(L,'expense'),I=sum(L,'income'),tot=Math.max(0,rawTot),ctAll=catTot(L),mx=ctAll[0]?ctAll[0][1]:1;
+ const {list:L,label}=statList(),rawTot=sum(L,'expense'),I=sum(L,'income'),ctAll=catTot(L),posT=ctAll.reduce((a,x)=>a+x[1],0),refT=L.filter(x=>!x.x&&x.type==='refund').reduce((a,x)=>a-Math.abs(+x.amount),0),tot=posT+refT,mx=ctAll[0]?ctAll[0][1]:1;
  const ct=ctAll.length>6?[...ctAll.slice(0,5),['فئات تانية',ctAll.slice(5).reduce((a,x)=>a+x[1],0)]]:ctAll;
- let off=0;const arcs=ct.map(([n,v],i)=>{const p=+v/tot*100;const s=`<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${PAL()[i%9]}" stroke-width="6" stroke-dasharray="${p.toFixed(2)} ${(100-p).toFixed(2)}" stroke-dashoffset="${(25-off).toFixed(2)}"/>`;off+=p;return s}).join('');
+ let off=0;const arcs=ct.map(([n,v],i)=>{const p=+(posT>0?v/posT*100:0);const s=`<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${PAL()[i%9]}" stroke-width="6" stroke-dasharray="${p.toFixed(2)} ${(100-p).toFixed(2)}" stroke-dashoffset="${(25-off).toFixed(2)}"/>`;off+=p;return s}).join('');
  const months=[...Array(6)].map((_,i)=>{const k=mshift(sel,i-5),l=ML(k);return{k,label:msh(k),i:sum(l,'income'),e:sum(l,'expense')}});
  const mx2=Math.max(1,...months.flatMap(x=>[x.i,x.e]));
  const bars=months.map((x,i)=>{const a=x.i/mx2*78,b=x.e/mx2*78;
@@ -1120,7 +1120,7 @@ function stats(){
  const ins=[];
  if(pc.cur<=0&&pc.prev>0)ins.push({i:'i-trend',t:`مفيش صرف صافي في الفترة دي — المرتجعات غطّت المصروف.`});
  else if(pc.prev>0){const dd=Math.round((pc.cur-pc.prev)/pc.prev*100);
-  ins.push({i:'i-trend',t:`مصروفك ${dd<=0?'أقل':'أكتر'} <b>${fmt(Math.abs(dd))}٪</b> من ${pc.label}${pc.like?' (نفس عدد الأيام)':''}${(!pc.partial&&dd<0)?' — كمّل كده وتوفر '+money(pc.prev-pc.cur):''}.`});}
+  ins.push({i:'i-trend',t:`${dd===0?`مصروفك زي ${pc.label} بالظبط`:dd<0?`مصروفك <b>${fmt(Math.abs(dd))}٪</b> أقل من ${pc.label}`:`مصروفك <b>${fmt(Math.abs(dd))}٪</b> أكتر من ${pc.label}`}${pc.like?' (نفس عدد الأيام)':''}${(!pc.partial&&dd<0)?' — كمّل كده وتوفر '+money(pc.prev-pc.cur):''}.`});}
 
  if(ct.length&&tot>0)ins.push({i:'i-pulse',t:`أعلى بند عندك <b>${esc(ct[0][0])}</b> بـ ${money(ct[0][1])}، يعني ${fmt(Math.round(ct[0][1]/tot*100))}٪ من مصروفك.`});
  if(rawTot<0)ins.push({i:'i-info',t:`المرتجعات في الفترة دي أكتر من المصروف بـ ${money(-rawTot)} — يعني الفترة دي رجّعتلك فلوس.`});
@@ -1148,7 +1148,7 @@ function stats(){
   <svg width="128" height="128" viewBox="0 0 42 42" style="flex:none"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--surface2)" stroke-width="6"/>${arcs}
    <text x="21" y="20.2" text-anchor="middle" font-size="4" font-weight="700" fill="currentColor">${fmt(tot)}</text>
    <text x="21" y="24.6" text-anchor="middle" font-size="2.4" style="fill:var(--ink2)">إجمالي المصروف</text></svg>
-  <div class="legend">${ct.slice(0,6).map(([n,v],i)=>`<div class="leg"><span class="d" style="background:${PAL()[i%9]}"></span><span class="nm">${esc(n)}</span><b>${fmt(v)}</b></div>`).join('')}</div>
+  <div class="legend">${ct.slice(0,6).map(([n,v],i)=>`<div class="leg"><span class="d" style="background:${PAL()[i%9]}"></span><span class="nm">${esc(n)}</span><b>${fmt(v)}</b></div>`).join('')}${refT<0?`<div class="leg"><span class="d" style="background:var(--ink3)"></span><span class="nm">مرتجع</span><b class="neg">${fmt(refT)}</b></div>`:''}</div>
  </div>`:`<div class="empty">${ico('i-chart')}<div>مفيش مصروفات في الفترة دي</div></div>`}</div>
  ${(()=>{const C=catCmp();if(!C.length)return'';
   const wl=prevWindow();
