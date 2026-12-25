@@ -460,6 +460,17 @@ nav .it{font-size:11.5px;gap:4px;padding-top:6px}
 .limrow.over b{color:var(--danger)}
 .limrow.under{background:var(--warnbg);color:var(--warnink)}
 .limrow.under b{color:var(--warnink)}
+.ychart{display:flex;align-items:flex-end;gap:5px;height:120px}
+.yb{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;min-width:0}
+.yb-i{flex:1;display:flex;align-items:flex-end;gap:1.5px;width:100%;height:100%}
+.yb-i i{flex:1;border-radius:3px 3px 0 0;background:var(--brand);min-height:1px;display:block}
+.yb-i i.e{background:var(--gold)}
+.yb small{font-size:9px;color:var(--ink3);white-space:nowrap;font-weight:600}
+.ycat{padding:9px 0}
+.ycat+.ycat{border-top:1px solid var(--line)}
+.yc-h{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;font-weight:600;margin-bottom:5px}
+.yc-h b{font-weight:700}
+.ycat small{display:block;font-size:10.5px;color:var(--ink3);margin-top:4px}
 .spark{display:flex;align-items:flex-end;gap:3px;height:58px;margin:12px 0 2px;position:relative}
 .spark b{flex:1;border-radius:3px 3px 2px 2px;background:color-mix(in srgb,var(--brand) 30%,transparent);min-height:4px}
 .spark b.z{background:color-mix(in srgb,var(--ink3) 16%,transparent)}
@@ -1839,25 +1850,111 @@ function shareRep(){
  else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('اتنسخ التقرير')).catch(()=>toast('مش قادر أنسخ'));
 }
 /* ---------- pdf ---------- */
-const RCSS=`<style>.p{width:794px;height:1123px;box-sizing:border-box;padding:36px 40px;font-family:'Noto Naskh Arabic','Segoe UI',Tahoma,Arial,sans-serif;direction:rtl;background:#fff;color:#0C1F19;position:relative;overflow:hidden}.hb{background:#0F5C45;color:#fff;border-radius:14px;padding:16px 20px;margin-bottom:16px}.hb h1{margin:0;font-size:25px}.hb div{font-size:12px;opacity:.85;margin-top:4px}.k{display:flex;gap:8px;margin-bottom:12px}.k div{flex:1;background:#F2F5F1;border-radius:12px;padding:10px}.k small{color:#5A6C64;font-size:10px;display:block}.k b{font-size:14px}.p h2{font-size:15px;margin:14px 0 6px;color:#0F5C45}table{width:100%;border-collapse:collapse;font-size:11.5px}td,th{padding:6px 8px;border-bottom:1px solid #E5ECE7;text-align:right}th{background:#F2F5F1;font-size:10.5px;color:#5A6C64}.bar{height:8px;background:#EBF1EC;border-radius:6px;width:110px}.bar i{display:block;height:8px;border-radius:6px;background:#0F5C45}.f{position:absolute;bottom:18px;left:0;right:0;text-align:center;font-size:9.5px;color:#94A59D}</style>`;
-const tbl=(h,rows)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
+const RCSS=`<style>
+.p{width:794px;height:1123px;box-sizing:border-box;padding:34px 38px 46px;font-family:'Noto Naskh Arabic','Segoe UI',Tahoma,Arial,sans-serif;direction:rtl;background:#fff;color:#14231D;position:relative;overflow:hidden;font-size:12px;line-height:1.55}
+.hd{display:flex;align-items:flex-end;justify-content:space-between;border-bottom:2.5px solid #0F5C45;padding-bottom:9px;margin-bottom:15px}
+.hd .t{font-size:21px;font-weight:700;color:#0F5C45;line-height:1.2}
+.hd .s{font-size:10.5px;color:#5C6C64;margin-top:3px}
+.hd .b{font-size:10.5px;color:#5C6C64;text-align:left;line-height:1.5;white-space:nowrap}
+.hd .b b{color:#0F5C45;font-size:12.5px;display:block;margin-bottom:1px}
+.k{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:14px}
+.k>div{background:#F1F5F2;border-radius:11px;padding:9px 11px}
+.k small{font-size:9.5px;color:#5C6C64;display:block;margin-bottom:1px}
+.k b{font-size:15px;font-weight:700;letter-spacing:-.3px}
+.k b.pos{color:#0F5C45}.k b.neg{color:#B23B3E}
+h2{font-size:13.5px;margin:14px 0 7px;color:#0F5C45;display:flex;align-items:center;gap:8px}
+h2:after{content:"";flex:1;height:1px;background:#DDE7E0}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+th{background:#F1F5F2;font-size:10px;color:#5C6C64;font-weight:700;padding:6px 8px;text-align:right;border-bottom:1px solid #DDE7E0}
+td{padding:5.5px 8px;border-bottom:1px solid #EDF2EE;text-align:right;vertical-align:middle}
+tbody tr:nth-child(even) td{background:#FAFCFA}
+.bar{height:7px;background:#E7EEE9;border-radius:5px;width:100%;min-width:64px}
+.bar i{display:block;height:7px;border-radius:5px;background:#0F5C45}
+.bar i.g{background:#C79A3C}
+.bg{background:#F1F5F2;border-radius:12px;padding:11px 13px;margin-bottom:4px}
+.bg .r{display:flex;justify-content:space-between;font-size:11.5px;margin-bottom:7px}
+.bg .b2{height:11px;border-radius:6px;background:#E7EEE9;display:flex;gap:2px;overflow:hidden}
+.bg .b2 i{display:block;height:100%}
+.bg .r2{display:flex;justify-content:space-between;font-size:10.5px;color:#5C6C64;margin-top:6px}
+.ins{display:flex;gap:8px;font-size:11.5px;margin-bottom:5px;line-height:1.6}
+.ins b{color:#0F5C45}
+.note{font-size:9.5px;color:#5C6C64;margin-top:7px;line-height:1.6}
+.mon{display:flex;align-items:flex-end;gap:7px;height:118px;margin:6px 0 0;border-bottom:1.5px solid #DDE7E0}
+.mon>div{flex:1;display:flex;align-items:flex-end;gap:2px;height:100%}
+.mon i{flex:1;border-radius:3px 3px 0 0;background:#0F5C45;min-height:1px}
+.mon i.e{background:#C79A3C}
+.monx{display:flex;gap:7px;font-size:9px;color:#5C6C64;margin-top:3px}
+.monx span{flex:1;text-align:center}
+.f{position:absolute;bottom:15px;left:38px;right:38px;display:flex;justify-content:space-between;font-size:9px;color:#8FA096;border-top:1px solid #E7EEE9;padding-top:6px}
+</style>`;
+const tbl=(h,rows)=>`<table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 function repPages(g,title,bud){
- const L=S.records.filter(r=>r.date>=g[0]&&r.date<=g[1]),I=sum(L,'income'),E=sum(L,'expense'),days=Math.round((new Date(g[1])-new Date(g[0]))/864e5)+1,ct=catTot(L),mx=ct[0]?ct[0][1]:1,inc={},B=bud?budEff(sel):0;
+ const L=S.records.filter(r=>r.date>=g[0]&&r.date<=g[1]),I=sum(L,'income'),E=sum(L,'expense');
+ const days=Math.round((new Date(g[1])-new Date(g[0]))/864e5)+1;
+ const ct=catTot(L),mx=ct[0]?ct[0][1]:1,inc={},K0=keyOf(g[0]),B=bud?budEff(K0):0;
  L.filter(x=>x.type==='income'&&!x.x).forEach(x=>inc[x.category]=(inc[x.category]||0)+ +x.amount);
- const hd=`<div class="hb"><h1>✦ ${esc(title)}</h1><div>${fdLong(g[0])} ← ${fdLong(g[1])} • أُنشئ في ${fdLong(today())}</div></div>`;
- let p1=hd+`<div class="k">${[['الدخل',I,'#0F5C45'],['المصروف',E,'#C4484B'],['الصافي',I-E,I-E<0?'#C4484B':'#0F5C45']].map(([l,v,c])=>`<div><small>${l}</small><b style="color:${c}">${money(v)}</b></div>`).join('')}<div><small>نسبة الادخار</small><b>${I?fmt(Math.round((I-E)/I*100))+'٪':'—'}</b></div><div><small>متوسط الصرف اليومي</small><b>${money(E/Math.max(1,Math.min(days,Math.round((new Date(g[1]>today()?today():g[1])-new Date(g[0]))/864e5)+1)))}</b></div></div>`;
- if(B)p1+=`<h2>الميزانية</h2>${tbl(['الميزانية','المصروف','المتبقي'],[[money(B),money(E),`<b style="color:${B-E<0?'#C4484B':'#0F5C45'}">${money(B-E)}</b>`]])}`;
- p1+=`<h2>المصروفات حسب الفئة</h2>`+(ct.length?tbl(['الفئة','المبلغ','النسبة','',...(bud?['الحد']:[])],ct.slice(0,10).map(([n,v])=>[esc(n),money(v),fmt(E>0?Math.round(v/E*100):0)+'٪',`<div class="bar"><i style="width:${v/mx*100}%"></i></div>`,...(bud?[cbOf(sel,n)?money(cbOf(sel,n)):'—']:[])])):'<div>لا توجد مصروفات</div>');
- const ic=Object.entries(inc).sort((a,b)=>b[1]-a[1]).slice(0,5);if(ic.length)p1+=`<h2>مصادر الدخل</h2>`+tbl(['المصدر','المبلغ'],ic.map(([n,v])=>[esc(n),money(v)]));
- const o=S.debts.filter(d=>!d.paid),s2=[];
- s2.push(`<h2>أرصدة الحسابات (حاليًا)</h2>`+tbl(['الحساب','الرصيد'],S.accts.map(a=>[esc(a.n),money(bal(a.id))])));
- if(o.length)s2.push(`<h2>الديون المفتوحة</h2>`+tbl(['الاسم','النوع','المتبقي','الموعد'],o.slice(0,10).map(d=>[esc(d.who),d.dir==='لي'?'ليا':'عليا',money(rem(d)),d.due?fdLong(d.due):'—'])));
- if(S.inst.length)s2.push(`<h2>الأقساط</h2>`+tbl(['القسط','الشهري','مدفوع','المتبقي'],S.inst.slice(0,8).map(x=>[esc(x.name),money(x.amt),fmt(x.paid)+' / '+fmt(x.n),money((x.n-x.paid)*x.amt)])));
- if(S.jam.length)s2.push(`<h2>الجمعيات</h2>`+tbl(['الجمعية','القسط','مدفوع','دورك','الاستلام'],S.jam.slice(0,8).map(x=>[esc(x.name),money(x.amt),fmt(Object.keys(x.pays).length)+' / '+fmt(x.n),mlab(mshift(x.start,x.turn-1)),x.gotK?'تم':'لم يتم'])));
- if(S.goals.length)s2.push(`<h2>أهداف الادخار</h2>`+tbl(['الهدف','المدخر','المستهدف','النسبة'],S.goals.slice(0,8).map(x=>[esc(x.n),money(x.saved),money(x.target),fmt(Math.round(x.saved/x.target*100))+'٪'])));
- const pages=[p1,hd+s2.join('')],T={income:'دخل',expense:'مصروف',transfer:'تحويل',refund:'مرتجع'},rows=[...L].sort((a,b)=>a.date.localeCompare(b.date)||(a.created||0)-(b.created||0));
- for(let i=0;i<rows.length;i+=28)pages.push(hd+`<h2>تفاصيل الحركات (${fmt(rows.length)})</h2>`+tbl(['التاريخ','النوع','الفئة','الحساب','البيان','المبلغ'],rows.slice(i,i+28).map(r=>[fdShort(r.date),T[r.type]+(r.x?' *':''),r.type==='transfer'?(esc(an(r.acct))+' ← '+esc(an(r.to))):esc(r.category),r.type==='transfer'?'':esc(an(r.acct)),esc((r.title||'').slice(0,22)),money(r.amount)]))+(i+28>=rows.length&&rows.some(r=>r.x)?'<div style="font-size:10px;color:#5A6C64;margin-top:8px">* خارج حساب الشهر (ادخار/ديون/جمعيات) ولا يدخل في الدخل والمصروف</div>':''));
- return pages.map((b,i)=>`<div class="p">${b}<div class="f">ميزانيتي • صفحة ${fmt(i+1)} من ${fmt(pages.length)}</div></div>`)};
+ const pg0=dAdd(g[0],-days),pg1=dAdd(g[0],-1);
+ const PL=S.records.filter(r=>r.date>=pg0&&r.date<=pg1),PE=sum(PL,'expense'),PI=sum(PL,'income');
+ const pm={};catTot(PL).forEach(([n,v])=>pm[n]=v);
+ const save=I>0?Math.round((I-E)/I*100):0;
+ const isYear=days>200;
+ const spentDays=new Set(L.filter(r=>!r.x&&r.type==='expense'&&+r.amount>0).map(r=>r.date)).size;
+ const isCur=today()>=g[0]&&today()<=g[1];
+ const elapsed=isCur?Math.max(1,Math.round((new Date(today()+'T12:00:00')-new Date(g[0]+'T12:00:00'))/864e5)+1):days;
+ const avgDay=E/Math.max(1,elapsed);
+ const hd=sub=>`<div class="hd"><div><div class="t">${esc(title)}</div><div class="s">${sub}</div></div><div class="b"><b>ميزانيتي</b>${fdLong(g[0])} — ${fdLong(g[1])}</div></div>`;
+ const kpi=`<div class="k">
+  <div><small>الدخل</small><b class="pos">${money(I)}</b></div>
+  <div><small>المصروف</small><b class="neg">${money(E)}</b></div>
+  <div><small>الصافي</small><b class="${I-E<0?'neg':'pos'}">${money(I-E)}</b></div>
+  <div><small>نسبة الادخار</small><b class="${save<0?'neg':'pos'}">${I?fmt(save)+'٪':'—'}</b></div>
+  <div><small>متوسط الصرف اليومي</small><b>${money(Math.round(avgDay))}</b></div>
+  <div><small>حركات الفترة</small><b>${fmt(L.length)}</b></div></div>`;
+ let p1=hd(isYear?'ملخص السنة':'ملخص الفترة')+kpi;
+ if(B){const p=Math.min(100,B>0?E/B*100:0),rem=B-E;
+  p1+=`<div class="bg"><div class="r"><span>ميزانية الدورة</span><span><b>${money(B)}</b></span></div>
+   <div class="b2"><i style="width:${p}%;background:${rem<0?'#B23B3E':'#0F5C45'}"></i></div>
+   <div class="r2"><span>اتصرف ${money(E)} (${fmt(Math.round(p))}٪)</span><span>${rem<0?'تجاوز بـ '+money(-rem):'فاضل '+money(rem)}</span></div></div>`;}
+ if(isYear){
+  const M=[...Array(12)].map((_,i)=>{const k=g[0].slice(0,4)+'-'+pad(i+1);const l=S.records.filter(r=>r.date>=k+'-01'&&r.date<=k+'-'+pad(dim(k)));return{n:msh(k),i:sum(l,'income'),e:sum(l,'expense'),c:l.length}});
+  const mxn=Math.max(1,...M.flatMap(x=>[x.i,x.e]));
+  p1+=`<h2>شهر بشهر</h2><div class="mon">${M.map(x=>`<div><i class="e" style="height:${Math.round(x.e/mxn*100)}%"></i><i style="height:${Math.round(x.i/mxn*100)}%"></i></div>`).join('')}</div>
+   <div class="monx">${M.map(x=>`<span>${x.n}</span>`).join('')}</div>
+   <div class="note">الأخضر دخل، الدهبي مصروف. أعلى شهر صرفًا ${esc((M.slice().sort((a,b)=>b.e-a.e)[0]||{}).n||'—')} بـ ${money((M.slice().sort((a,b)=>b.e-a.e)[0]||{}).e||0)}.</div>`;
+  p1+=`<h2>ملخص الشهور</h2>`+tbl(['الشهر','الدخل','المصروف','الصافي','حركات'],M.map(x=>[x.n,money(x.i),money(x.e),`<b style="color:${x.i-x.e<0?'#B23B3E':'#0F5C45'}">${money(x.i-x.e)}</b>`,fmt(x.c)]));
+ } else {
+  const D=[...Array(days)].map((_,i)=>dAdd(g[0],i));
+  const dm={};L.forEach(r=>{if(!r.x&&(r.type==='expense'||r.type==='refund'))dm[r.date]=(dm[r.date]||0)+netOf(r)});
+  const dv=D.map(d=>Math.max(0,dm[d]||0)),mxd=Math.max(1,...dv);
+  if(days<=62){
+   p1+=`<h2>إيقاع الصرف يوم بيوم</h2><div class="mon">${dv.map((v,i)=>`<div><i class="e" style="height:${Math.round(v/mxd*100)}%"></i></div>`).join('')}</div>
+   <div class="note">أعلى يوم صرف ${money(Math.max(...dv))}، ومتوسط ${money(Math.round(E/Math.max(1,days)))} في اليوم على مدى ${fmt(days)} يوم.</div>`;
+  }
+  p1+=`<h2>المصروف حسب الفئة</h2>`+(ct.length?tbl(['الفئة','المبلغ','النسبة','',`الفترة اللي فاتت`,...(B?['الحد']:[])],ct.slice(0,10).map(([n,v])=>{
+   const pv=pm[n]||0,d=pv?Math.round((v-pv)/pv*100):null;
+   return [esc(n),money(v),fmt(E>0?Math.round(v/E*100):0)+'٪',`<div class="bar"><i style="width:${Math.round(v/mx*100)}%"></i></div>`,
+    pv?`<span style="color:${d>0?'#B23B3E':'#0F5C45'}">${d>0?'+':'−'}${fmt(Math.abs(d))}٪</span>`:'<span style="color:#8FA096">جديد</span>',
+    ...(B?[cbOf(K0,n)?money(cbOf(K0,n)):'—']:[])]})):'<div class="note">مفيش مصروفات في الفترة دي.</div>');
+ }
+ const ins=[];
+ if(ct.length&&E>0)ins.push(`أكبر بند <b>${esc(ct[0][0])}</b> بـ ${money(ct[0][1])}، يعني ${fmt(Math.round(ct[0][1]/E*100))}٪ من مصروفك.`);
+ if(PE>0){const d=Math.round((E-PE)/PE*100);ins.push(`مصروفك ${d<=0?'أقل':'أكتر'} ${fmt(Math.abs(d))}٪ من الفترة اللي قبلها (${money(PE)}).`);}
+ if(spentDays)ins.push(`صرفت في ${fmt(spentDays)} يوم من ${fmt(elapsed)}${isCur?' (الدورة لسه شغالة)':''}، بمتوسط ${money(Math.round(avgDay))} في اليوم.`);
+ if(I>0)ins.push(`سجلت دخل ${money(I)} وصافي ${money(I-E)}${save>=0?' — نسبة ادخار '+fmt(save)+'٪':''}.`);
+ if(ins.length)p1+=`<h2>ملاحظات</h2>`+ins.slice(0,4).map(t=>`<div class="ins"><span>•</span><div>${t}</div></div>`).join('');
+ const s2=[];
+ s2.push(`<h2>أرصدة الحسابات (حاليًا)</h2>`+tbl(['الحساب','الرصيد'],S.accts.map(a=>[esc(a.n),`<b style="color:${bal(a.id)<0?'#B23B3E':'#14231D'}">${money(bal(a.id))}</b>`])));
+ const o=S.debts.filter(d=>!d.paid);
+ if(o.length)s2.push(`<h2>الديون المفتوحة</h2>`+tbl(['الاسم','النوع','المتبقي','الموعد'],o.slice(0,12).map(d=>[esc(d.who),d.dir==='لي'?'ليا':'عليا',money(rem(d)),d.due?fdLong(d.due):'—'])));
+ if(S.inst.length)s2.push(`<h2>الأقساط</h2>`+tbl(['القسط','الشهري','مدفوع','المتبقي'],S.inst.slice(0,10).map(x=>[esc(x.name),money(x.amt),fmt(x.paid)+' / '+fmt(x.n),money((x.n-x.paid)*x.amt)])));
+ if(S.jam.length)s2.push(`<h2>الجمعيات</h2>`+tbl(['الجمعية','القسط','مدفوع','دورك','الاستلام'],S.jam.slice(0,10).map(x=>[esc(x.name),money(x.amt),fmt(Object.keys(x.pays).length)+' / '+fmt(x.n),mlab(mshift(x.start,x.turn-1)),x.gotK?'تم':'لم يتم'])));
+ if(S.goals.length)s2.push(`<h2>أهداف الادخار</h2>`+tbl(['الهدف','المدخر','المستهدف','النسبة'],S.goals.slice(0,10).map(x=>[esc(x.n),money(x.saved),money(x.target),fmt(Math.round(x.saved/x.target*100))+'٪'])));
+ const T={income:'دخل',expense:'مصروف',transfer:'تحويل',refund:'مرتجع'};
+ const rows=[...L].sort((a,b)=>a.date.localeCompare(b.date)||(a.created||0)-(b.created||0));
+ const pages=[p1];
+ if(s2.length>1||S.accts.length)pages.push(hd('الالتزامات والأرصدة')+s2.join(''));
+ for(let i=0;i<rows.length;i+=26)pages.push(hd(`تفاصيل الحركات — ${fmt(rows.length)} حركة`)+tbl(['التاريخ','النوع','الفئة','الحساب','البيان','المبلغ'],rows.slice(i,i+26).map(r=>[fdShort(r.date),T[r.type]+(r.x?' *':''),r.type==='transfer'?'':esc(r.category),r.type==='transfer'?(esc(an(r.acct))+' ← '+esc(an(r.to))):esc(an(r.acct)),esc((r.title||'').slice(0,26)),money(r.amount)]))+(i+26>=rows.length&&rows.some(r=>r.x)?'<div class="note">* خارج حساب الشهر (ادخار/ديون/جمعيات) ولا يدخل في الدخل والمصروف.</div>':''));
+ return pages.map((b,i)=>`<div class="p">${b}<div class="f"><span>ميزانيتي — ${esc(title)}</span><span>صفحة ${fmt(i+1)} من ${fmt(pages.length)}</span></div></div>`)};
 const pageJpg=h=>new Promise((res,rej)=>{const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="794" height="1123"><foreignObject width="794" height="1123"><div xmlns="http://www.w3.org/1999/xhtml">${RCSS}${h}</div></foreignObject></svg>`,im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=1588;c.height=2246;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1588,2246);x.drawImage(im,0,0,1588,2246);const b=atob(c.toDataURL('image/jpeg',.85).split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);res(u)};im.onerror=()=>rej(new Error('render'));im.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
 function mkPdf(J){const en=new TextEncoder(),parts=[],off=[];let len=0;const push=b=>{const u=typeof b==='string'?en.encode(b):b;parts.push(u);len+=u.length},obj=(n,b)=>{off[n]=len;push(n+' 0 obj\n'+b+'\nendobj\n')},N=J.length;
  push('%PDF-1.4\n');obj(1,'<</Type/Catalog/Pages 2 0 R>>');obj(2,'<</Type/Pages/Kids['+J.map((_,i)=>(3+3*i)+' 0 R').join(' ')+']/Count '+N+'>>');
@@ -1880,19 +1977,44 @@ function repSheet(){const g=rng(sel);sheet('تقرير PDF',`<div class="lead">�
  <button class="sec" onclick="makePdf([$('#rf').value,$('#re').value],'تقرير فترة مخصصة',0)">إنشاء</button>`)}
 function yearSheet(y){
  y=y||+sel.slice(0,4);
- const R=[...Array(12)].map((_,i)=>{const k=y+'-'+pad(i+1),l=S.records.filter(r=>r.date>=k+'-01'&&r.date<=k+'-'+pad(dim(k)));return[msh(k),sum(l,'income'),sum(l,'expense'),l.length]});
+ const R=[...Array(12)].map((_,i)=>{const k=y+'-'+pad(i+1),l=S.records.filter(r=>r.date>=k+'-01'&&r.date<=k+'-'+pad(dim(k)));return{k,n:msh(k),i:sum(l,'income'),e:sum(l,'expense'),c:l.length}});
  const L=S.records.filter(r=>r.date>=y+'-01-01'&&r.date<=y+'-12-31'),I=sum(L,'income'),E=sum(L,'expense');
- sheet('التقرير السنوي',`<div class="lead">${y}</div>
- <button class="pri" style="margin:0 0 8px" onclick="makePdf(['${y}-01-01','${y}-12-31'],'التقرير السنوي ${y}',0)">PDF للسنة</button>
- <div class="tabs" style="margin-bottom:8px"><button onclick="yearSheet(${y-1})">${y-1}</button><button class="on">${y}</button><button onclick="yearSheet(${y+1})">${y+1}</button></div>
- <div class="card"><div class="row"><div class="tx"><b>إجمالي الدخل</b></div><div class="amt pos">${fmt(I)}</div></div>
- <div class="row"><div class="tx"><b>إجمالي المصروف</b></div><div class="amt neg">${fmt(E)}</div></div>
- <div class="row"><div class="tx"><b>الصافي</b></div><div class="amt">${fmt(I-E)}</div></div>
- <div class="row"><div class="tx"><b>متوسط المصروف الشهري</b><small>${fmt(R.filter(r=>r[3]).length)} شهر فيه بيانات</small></div><div class="amt">${fmt(E/Math.max(1,R.filter(r=>r[3]).length))}</div></div></div>
- <div class="flab">شهر بشهر</div>
- <div class="card">${R.map(([n,a,b])=>`<div class="row"><div class="tx"><b>${n}</b><small>${fmt(a)} / ${fmt(b)}</small></div><div class="amt ${a-b<0?'neg':'pos'}">${fmt(a-b)}</div></div>`).join('')}</div>
- <div class="flab">أكبر الفئات</div>
- <div class="card">${catTot(L).slice(0,6).map(([n,v])=>`<div class="row"><div class="ic">${ico(catIcon(n))}</div><div class="tx"><b>${esc(n)}</b></div><div class="amt">${fmt(v)}</div></div>`).join('')||'<div class="empty">مفيش بيانات</div>'}</div>`);
+ const mxn=Math.max(1,...R.flatMap(x=>[x.i,x.e])),live=R.filter(x=>x.c),save=I>0?Math.round((I-E)/I*100):0;
+ const top=R.slice().sort((a,b)=>b.e-a.e)[0],best=R.slice().sort((a,b)=>(b.i-b.e)-(a.i-a.e))[0];
+ const PY=S.records.filter(r=>r.date>=(y-1)+'-01-01'&&r.date<=(y-1)+'-12-31'),PI=sum(PY,'income'),PE=sum(PY,'expense');
+ const ct=catTot(L),mx=ct[0]?ct[0][1]:1;
+ const bars=R.map(x=>{
+  const a=x.i/mxn*100,b=x.e/mxn*100;
+  return `<div class="yb"><div class="yb-i">${x.i>0?`<i style="height:${a}%"></i>`:''}${x.e>0?`<i class="e" style="height:${b}%"></i>`:''}</div><small>${x.n}</small></div>`}).join('');
+ sheet('التقرير السنوي',`<div class="lead">${y} — من يناير لديسمبر${PY.length?`، ومقارنة بـ ${y-1}`:''}</div>
+ <button class="pri" style="margin:0 0 10px" onclick="makePdf(['${y}-01-01','${y}-12-31'],'التقرير السنوي ${y}',0)">PDF للسنة</button>
+ <div class="seg" style="margin-bottom:10px"><button onclick="yearSheet(${y-1})">${y-1}</button><button class="on">${y}</button><button onclick="yearSheet(${y+1})">${y+1}</button></div>
+ <div class="card" style="padding:4px 15px 8px">
+  <div class="row"><div class="tx"><b>الدخل</b><small>${fmt(live.length)} شهور فيها حركات</small></div><div class="amt pos">${money(I)}</div></div>
+  <div class="row"><div class="tx"><b>المصروف</b></div><div class="amt neg">${money(E)}</div></div>
+  <div class="row"><div class="tx"><b>الصافي</b></div><div class="amt ${I-E<0?'neg':'pos'}">${money(I-E)}</div></div>
+  <div class="row"><div class="tx"><b>نسبة الادخار</b><small>${I?'من دخلك':'محتاج دخل مسجل'}</small></div><div class="amt ${save<0?'neg':'pos'}">${I?fmt(save)+'٪':'—'}</div></div>
+  <div class="row"><div class="tx"><b>متوسط المصروف الشهري</b><small>${fmt(live.length)} شهور فيها بيانات</small></div><div class="amt">${money(Math.round(E/Math.max(1,live.length)))}</div></div>
+ </div>
+ ${PY.length?`<div class="sh"><h2>مقارنة بـ ${y-1}</h2></div>
+ <div class="card" style="padding:4px 15px 8px">
+  <div class="row"><div class="tx"><b>الدخل</b><small>${money(PI)} السنة اللي فاتت</small></div><div class="amt ${I>=PI?'pos':'neg'}">${PI?((I-PI>=0?'+':'')+fmt(Math.round((I-PI)/PI*100))+'٪'):'—'}</div></div>
+  <div class="row"><div class="tx"><b>المصروف</b><small>${money(PE)} السنة اللي فاتت</small></div><div class="amt ${E<=PE?'pos':'neg'}">${PE?((E-PE>=0?'+':'')+fmt(Math.round((E-PE)/PE*100))+'٪'):'—'}</div></div>
+  <div class="row"><div class="tx"><b>الصافي</b><small>${money(PI-PE)} السنة اللي فاتت</small></div><div class="amt ${I-E>=PI-PE?'pos':'neg'}">${money((I-E)-(PI-PE))}</div></div>
+ </div>`:''}
+ <div class="sh"><h2>شهر بشهر</h2><span style="font-size:10.5px;color:var(--ink3);display:flex;align-items:center;gap:9px"><span style="display:flex;align-items:center;gap:4px"><i style="width:7px;height:7px;border-radius:9px;background:var(--brand);display:block"></i>دخل</span><span style="display:flex;align-items:center;gap:4px"><i style="width:7px;height:7px;border-radius:9px;background:var(--gold);display:block"></i>مصروف</span></span></div>
+ <div class="card" style="padding:12px 12px 8px"><div class="ychart">${bars}</div></div>
+ <div class="card" style="padding:2px 15px 6px">
+  ${R.map(x=>`<div class="row"><div class="tx"><b>${x.n}</b><small>${x.c?`دخل ${money(x.i)} · مصروف ${money(x.e)}`:'مفيش حركات'}</small></div><div class="amt ${x.c?(x.i-x.e<0?'neg':'pos'):''}">${x.c?money(x.i-x.e):'—'}</div></div>`).join('')}
+ </div>
+ ${ct.length?`<div class="sh"><h2>أكبر الفئات في السنة</h2></div>
+ <div class="card" style="padding:6px 15px 10px">${ct.slice(0,6).map(([n,v])=>`<div class="ycat"><div class="yc-h"><span>${esc(n)}</span><b>${money(v)}</b></div><div class="btrk"><i style="width:${Math.round(v/mx*100)}%"></i></div><small>${fmt(Math.round(v/E*100))}٪ من مصروف السنة</small></div>`).join('')}</div>`:''}
+ <div class="sh"><h2>خلاصة السنة</h2></div>
+ <div class="card" style="padding:2px 15px">${[
+  top&&top.e?{i:'i-trend',t:`أكتر شهر صرفًا <b>${esc(top.n)}</b> بـ ${money(top.e)}.`}:null,
+  best&&best.c?{i:'i-up',t:`أفضل شهر <b>${esc(best.n)}</b> بصافي ${money(best.i-best.e)}.`}:null,
+  I?{i:'i-save',t:`سجلت <b>${money(I)}</b> دخل و<b>${money(E)}</b> مصروف — صافي ${money(I-E)}${save>=0?`، نسبة ادخار ${fmt(save)}٪`:''}.`}:null
+ ].filter(Boolean).map(x=>`<div class="ins"><div class="ic">${ico(x.i)}</div><p>${x.t}</p></div>`).join('')||'<div class="empty">محتاج حركات أكتر</div>'}</div>`);
 }
 /* ---------- recurring price drift ---------- */
 function recLast(x){const L=S.records.filter(r=>r.src&&r.src.k==='rec'&&r.src.id===x.id).sort((a,b)=>String(a.date).localeCompare(String(b.date)));return L.length?L[L.length-1]:null}
