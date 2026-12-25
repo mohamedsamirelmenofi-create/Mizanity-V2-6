@@ -1047,7 +1047,7 @@ function goalsPage(){
  (S.goals.length?S.goals.map((g,i)=>{const gv=goalVal(g),pct=g.target?Math.min(100,gv/g.target*100):0,done=gv>=g.target,ga=goalAcct(g);
   return `<div class="cmt ${done?'done':''}">
    <div class="cmt-h"><div class="cmt-ic">${ico('i-target')}</div>
-    <div class="cmt-n"><b>${esc(g.n)}</b><small>${done?'وصلت للهدف ✓':'متبقي '+money(Math.max(0,g.target-gv))}${ga?' · بيتابع رصيد '+esc(ga.n||''):''}</small></div>
+    <div class="cmt-n"><b>${esc(g.n)}</b><small>${done?'وصلت للهدف ✓':'متبقي '+money(Math.max(0,g.target-gv))}${ga?' · بيتابع رصيد '+esc(ga.n||''):(goalGone(g)?' · الحساب اللي كان بيتابع مش موجود، رجع يدوي':'')}${goalNeg(g)?' · رصيد الحساب في السالب، فالتقدم ٠':''}</small></div>
     <div class="cmt-a"><b>${money(gv)}</b><small>من ${money(g.target)}</small></div></div>
    <div class="trk"><i style="width:${pct}%"></i></div>
    <div class="cmt-m"><span>${fmt(Math.round(pct))}٪ خلصت</span><span>${money(Math.max(0,g.target-gv))} باقي</span></div>
@@ -1144,6 +1144,11 @@ function stats(){
  const ct=ctAll.length>6?[...ctAll.slice(0,5),['فئات تانية',ctAll.slice(5).reduce((a,x)=>a+x[1],0)]]:ctAll;
  let off=0;const arcs=ct.map(([n,v],i)=>{const p=+(posT>0?v/posT*100:0);const s=`<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${PAL()[i%9]}" stroke-width="6" stroke-dasharray="${p.toFixed(2)} ${(100-p).toFixed(2)}" stroke-dashoffset="${(25-off).toFixed(2)}"/>`;off+=p;return s}).join('');
  const months=[...Array(6)].map((_,i)=>{const k=mshift(sel,i-5),l=ML(k);return{k,label:msh(k),i:sum(l,'income'),e:sum(l,'expense')}});
+ /* direction: this cycle against the average of the three before it, same net-of-refunds spend */
+ const prev3=[1,2,3].map(n=>sum(ML(mshift(sel,-n)),'expense'));
+ const p3=prev3.filter(v=>v!==0),avg3=p3.length?p3.reduce((a,b)=>a+b,0)/p3.length:0;
+ const nowE=sum(L,'expense');
+ const trend=avg3>0&&p3.length>=2?{avg:Math.round(avg3),cur:Math.round(nowE),pct:Math.round((nowE-avg3)/avg3*100),n:p3.length}:null;
  const mx2=Math.max(1,...months.flatMap(x=>[x.i,x.e]));
  const bars=months.map((x,i)=>{const a=x.i/mx2*78,b=x.e/mx2*78;
   const bi=x.i>0?`<rect x="${i*50+6}" y="${92-a}" width="26" height="${a}" rx="9" style="fill:var(--brand)"/>`:'';
@@ -1190,7 +1195,8 @@ function stats(){
   return `<div class="sh"><h2>مقارنة ${wl.like?'بأول '+fmt(wl.days)+' يوم من الدورة اللي فاتت':(statRange==='m'?'بالدورة اللي فاتت كاملة':'بالفترة اللي فاتت')}</h2></div>
  <div class="card" style="padding:4px 15px 8px">${C.map(c=>`<div class="row" style="padding:11px 0"><div class="ic">${ico(catIcon(c.n))}</div><div class="tx"><b>${esc(c.n)}</b><small>${c.prev?'الفترة اللي فاتت '+money(c.prev):'كان مفيش صرف هنا'}</small></div><div class="amt" style="text-align:left"><div>${fmt(c.v)}</div><small style="font-size:10.5px;font-weight:700;color:${c.pct===null?'var(--ink3)':c.pct>0?'var(--danger)':'var(--brand)'}">${c.pct===null?'جديد':c.v===0?'وقف':c.pct>0?'أكتر '+fmt(c.pct)+'٪':c.pct<0?'أقل '+fmt(Math.abs(c.pct))+'٪':'زي ما هو'}</small></div></div>`).join('')}</div>`})()}
  <div class="sh"><h2>آخر ٦ شهور</h2><span style="font-size:10.5px;color:var(--ink3);display:flex;align-items:center;gap:9px"><span style="display:flex;align-items:center;gap:4px"><i style="width:7px;height:7px;border-radius:9px;background:var(--brand);display:block"></i>دخل</span><span style="display:flex;align-items:center;gap:4px"><i style="width:7px;height:7px;border-radius:9px;background:var(--gold);display:block"></i>مصروف</span></span></div>
- <div class="card" style="padding:14px 14px 6px"><svg viewBox="0 0 300 122" width="100%">${bars}</svg></div>
+ <div class="card" style="padding:14px 14px 6px"><svg viewBox="0 0 300 122" width="100%">${bars}</svg>
+  ${trend?`<div class="note" style="margin:8px 0 4px;font-size:13px">متوسط مصروفك في ${fmt(trend.n)} دورات قبل كده <b>${money(trend.avg)}</b>، والدورة دي <b>${money(trend.cur)}</b>${trend.pct===0?' — زي المتوسط بالظبط':` — ${trend.pct<0?'أقل':'أعلى'} بـ <b>${fmt(Math.abs(trend.pct))}٪</b>`}.</div>`:''}</div>
  <div class="sh"><h2>ملاحظات</h2></div>
  <div class="card" style="padding:2px 15px">${ins.length?ins.map(x=>`<div class="ins"><div class="ic">${ico(x.i)}</div><p>${x.t}</p></div>`).join(''):`<div class="empty">محتاج بيانات أكتر عشان أقدر أقولك حاجة مفيدة</div>`}</div>`;
 }
@@ -1560,7 +1566,7 @@ function clFill(v){const el=$('#cl');if(el){el.value=toAr(v)}}
 function budCatSave(n){const v=nv('cl');cbSet(sel,n,Math.max(0,v));save();closeS();render();toast(v>0?'حد '+n+' بقى '+money(v):'اتمسح حد '+n)}
 function budCatClear(n){cbSet(sel,n,0);save();closeS();render();toast('اتمسح حد '+n+' للشهر ده')}
 function budStart(c){
- const inc=sum(ML(sel),'income');
+ const inc=sum(ML(sel),'income'),incExp=Math.round(PD().a||0);
  const avg3=Math.round([1,2,3].reduce((a,i)=>a+sum(ML(mshift(sel,-i)),'expense'),0)/3);
  const sug=Math.round(avg3/50)*50;
  return `<div class="sh" style="margin-top:4px"><h2 style="font-size:19px">الميزانية</h2></div>
@@ -1568,7 +1574,7 @@ function budStart(c){
   <div class="budstart-h">${ico('i-target')}حدد ميزانية ${mname()}</div>
   <div class="lead">اكتب المبلغ اللي عايز تصرفه الشهر ده. الالتزامات اللي عليك (أقساط، جمعيات، ديون، فواتير متكررة) بتتحسب لوحدها، والباقي هو اللي تصرفه براحتك.</div>
   <div class="amtbig"><input id="bsa" type="text" inputmode="decimal" data-num enterkeyhint="done" oninput="amtHint(this)"><div class="amthint">اكتب المبلغ</div><div class="cur">${esc(S.cur)}</div></div>
-  <div class="chips">${inc>0?`<button class="chip" onclick="budFill(${Math.round(inc)})">دخلك الشهر ده ${fmt(Math.round(inc))}</button>`:''}${sug>0?`<button class="chip" onclick="budFill(${sug})">متوسط صرفك في ٣ شهور ${fmt(sug)}</button>`:''}${c.committed>0?`<button class="chip" onclick="budFill(${Math.round(c.committed)})">التزاماتك ${fmt(Math.round(c.committed))}</button>`:''}</div>
+  <div class="chips">${inc>0?`<button class="chip" onclick="budFill(${Math.round(inc)})">دخلك الشهر ده ${fmt(Math.round(inc))}</button>`:(incExp>0?`<button class="chip" onclick="budFill(${incExp})">دخلك المتوقع ${fmt(incExp)} — متوسط مرتبك</button>`:'')}${sug>0?`<button class="chip" onclick="budFill(${sug})">متوسط صرفك في ٣ شهور ${fmt(sug)}</button>`:''}${c.committed>0?`<button class="chip" onclick="budFill(${Math.round(c.committed)})">التزاماتك ${fmt(Math.round(c.committed))}</button>`:''}</div>
   <button class="pri" onclick="budSet()">حدد الميزانية</button>
  </div>
  <div class="sh"><h2>إزاي بتشتغل</h2></div>
@@ -1697,6 +1703,8 @@ function doAdj(i){
 }
 function delAcct(i){
  const id=S.accts[i].id;
+ const g=(S.goals||[]).find(x=>x.mode==='acct'&&x.acct===id);
+ if(g)return toast('الهدف «'+(g.n||'')+'» بيتابع الحساب ده — امسح الهدف أو غيّر متابعته الأول');
  if(S.accts.length<2||S.records.some(r=>r.acct===id||r.to===id)||S.inst.some(x=>x.acct===id)||S.jam.some(x=>x.acct===id)||S.rec.some(x=>x.acct===id))return toast('مينفعش حذف حساب مستخدم');
  S.accts.splice(i,1);save();acctsSheet();render();
 }
@@ -1811,7 +1819,14 @@ function delInst(i){if(!confirm('حذف القسط؟'))return;S.inst.splice(i,1)
 /* ---------- goals ---------- */
 /* a goal either tracks an account's balance by itself, or keeps a running total
    he adds to by hand. Additive: goals without g.mode are manual, as before. */
-const goalVal=g=>(g&&g.mode==='acct'&&g.acct)?Math.max(0,bal(g.acct)):(+g.saved||0);
+const goalVal=g=>{
+ if(!g||g.mode!=='acct'||!g.acct)return +g.saved||0;
+ const a=S.accts.find(x=>x.id===g.acct);
+ if(!a)return +g.saved||0;          /* the account is gone: fall back to the manual total, never to zero */
+ return Math.max(0,bal(g.acct));     /* a negative balance is 0 progress, not negative progress */
+};
+const goalGone=g=>!!(g&&g.mode==='acct'&&g.acct&&!S.accts.find(x=>x.id===g.acct));
+const goalNeg=g=>{if(!g||g.mode!=='acct'||!g.acct)return false;const a=S.accts.find(x=>x.id===g.acct);return !!a&&bal(g.acct)<0};
 const goalAcct=g=>(g&&g.mode==='acct')?(S.accts.find(a=>a.id===g.acct)||{}):null;
 const goalForm=()=>sheet('هدف جديد',`<div class="flab">اسم الهدف</div><div class="field"><input id="gn" placeholder="مثلاً: لابتوب"></div>
  <div class="flab">المبلغ المستهدف</div><div class="field">${ico('i-cur')}<input id="gt" type="text" inputmode="decimal" data-num></div>
