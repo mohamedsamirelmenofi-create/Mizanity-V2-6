@@ -1133,12 +1133,12 @@ function stats(){
   <button class="${statRange==='y'?'on':''}" onclick="setRange('y')">السنة</button></div>
  <div class="rkpi">
   <div><small>الدخل</small><b class="pos">${fmt(I)}</b></div>
-  <div><small>المصروف</small><b class="neg">${fmt(Math.max(0,rawTot))}</b></div>
+  <div><small>المصروف</small><b class="neg">${fmt(rawTot)}</b></div>
   <div><small>الصافي</small><b class="${I-rawTot<0?'neg':'pos'}">${fmt(I-rawTot)}</b></div>
   <div><small>ادخار</small><b class="${I&&(I-rawTot)/I<0?'neg':'pos'}">${I?fmt(Math.round((I-rawTot)/I*100))+'٪':'—'}</b></div>
  </div>
  ${(()=>{const cf2=cinfo(sel),b2=budEff(sel);if(statRange!=='m'||!b2)return'';
-  const sp2=Math.max(0,rawTot),p2=Math.min(100,b2>0?sp2/b2*100:0),rem2=b2-sp2;
+  const sp2=rawTot,p2=Math.min(100,b2>0?Math.max(0,sp2)/b2*100:0),rem2=b2-sp2;
   return `<div class="card" style="padding:13px 15px 14px;margin-bottom:10px" onclick="go('bud')">
    <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);margin-bottom:8px"><span>ميزانية الدورة</span><b style="font-size:14px;color:var(--ink)">${money(b2)}</b></div>
    <div class="stack" style="margin:0"><i class="s ${sp2>b2?'over':''}" style="width:${p2}%"></i></div>
@@ -1173,12 +1173,12 @@ function more(){
   ['i-pdf','تقرير PDF','','repSheet()'],
   ['i-share','مشاركة التقرير','','shareRep()']])}</div>
  <div class="gtitle">بياناتك</div><div class="grp">${rows([
-  ['i-save','نسخة احتياطية',S.lastBk?fdShort(new Date(S.lastBk).toISOString().slice(0,10)):'','backupNow()'],
+  ['i-save','نسخة احتياطية',S.lastBk?fdShort(new Date(S.lastBk).toLocaleDateString('sv-SE')):'','backupNow()'],
   ['i-restore','استعادة نسخة','','restoreSnap()'],
   ['i-csv','تصدير / استيراد CSV','','csvSheet()'],
   ['i-clock','النسخ التلقائية',fmt(SNAP_N)+' نسخ','snapSheet()']])}</div>
  <div class="gtitle">إعدادات</div><div class="grp">${rows([
-  ['i-lock','قفل الخصوصية',S.pin?'مفعّل':'مقفول','lockSheet()'],
+  ['i-lock','قفل الخصوصية',S.pin?'مفعّل':'مش مفعّل','lockSheet()'],
   ['i-cur','رمز العملة',esc(S.cur),'curSheet()'],
   ['i-cal','بداية الشهر المالي',S.cyc===0?'الشهر الميلادي':'من يوم المرتب','cycSheet()']])}</div>
  <div class="foot">ميزانيتي ٣.٠ · بياناتك على جهازك · ${storageInfo()}</div>`;
@@ -1398,7 +1398,7 @@ function budCalc(K){
  const ci=cinfo(K),isCur=ci.cur,L=ML(K);
  const typed=+(S.budgets[K]||0),carry=+(((S.carry||{})[K])||0);
  const total=typed+carry;
- const spent=Math.max(0,sum(L,'expense'));
+ const spent=sum(L,'expense');
  const bills=L.filter(r=>!r.x&&r.type==='expense'&&r.src&&(r.src.k==='inst'||r.src.k==='rec')).reduce((a,r)=>a+ +r.amount,0);
  const up=isCur?upcoming(K):{items:[],tot:0};
  const committed=bills+up.tot;
@@ -1918,7 +1918,7 @@ let locked=false;
 const hs=async p=>[...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('mz'+p)))].map(b=>b.toString(16).padStart(2,'0')).join('');
 function lockNow(){if(!S.pin)return;locked=true;document.body.classList.add('locked');$('#lock').classList.add('show');const i=$('#lp');if(i){i.value='';setTimeout(()=>i.focus(),80)}}
 async function tryUnlock(){
- const v=$('#lp').value;if(v.length<4)return;
+ const v=$('#lp').value;if(v.length<4){$('#lerr').textContent='الرقم قصير — لازم ٤ أرقام على الأقل';return}
  if(await hs(v)===S.pin){locked=false;document.body.classList.remove('locked');$('#lock').classList.remove('show');$('#lerr').textContent=''}
  else{$('#lerr').textContent='الرقم مش صح'}
 }
@@ -1930,8 +1930,9 @@ function lockSheet(){sheet('قفل الخصوصية',`<div class="lead">ده ق�
 function shareRep(){
  const L=ML(sel),I=sum(L,'income'),E=sum(L,'expense'),o=S.debts.filter(d=>!d.paid);
  const t=`📊 ميزانيتي — ${mname()}${rl()?' ('+rl()+')':''}\nالدخل: ${money(I)}\nالمصروف: ${money(E)}\nالصافي: ${money(I-E)}\n`+(budEff(sel)?`الميزانية: ${money(E)} / ${money(budEff(sel))}\n`:'')+'\nأكبر البنود:\n'+catTot(L).slice(0,5).map(([n,v])=>`• ${n}: ${money(v)}`).join('\n')+(o.length?`\n\nديون: ليا ${money(o.filter(d=>d.dir==='لي').reduce((a,d)=>a+rem(d),0))} • عليا ${money(o.filter(d=>d.dir==='عليا').reduce((a,d)=>a+rem(d),0))}`:'');
- if(navigator.share)navigator.share({text:t}).catch(()=>{});
- else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('اتنسخ التقرير')).catch(()=>toast('مش قادر أنسخ'));
+ const copy=()=>navigator.clipboard?navigator.clipboard.writeText(t).then(()=>toast('اتنسخ التقرير — الصقه فين ما تحب')).catch(()=>toast('مش قادر أنسخ التقرير')):toast('مش قادر أنسخ التقرير');
+ if(navigator.share)navigator.share({text:t}).catch(()=>copy());
+ else copy();
 }
 /* ---------- pdf ---------- */
 const RCSS=`<style>
