@@ -650,14 +650,14 @@ const idbDel=(s,k)=>idb().then(d=>new Promise(res=>{const t=d.transaction(s,'rea
 async function snap(){try{const d=await idb();const t=d.transaction('snap','readwrite');t.objectStore('snap').put(JSON.stringify(S),Date.now());await new Promise(r=>{t.oncomplete=r;t.onerror=r});const ks=await idbKeys('snap');if(ks.length>SNAP_N)for(const k of ks.sort((a,b)=>a-b).slice(0,ks.length-SNAP_N))await idbDel('snap',k)}catch(e){}}
 function emergencySave(){dl('mizanity-emergency-'+today()+'.json',JSON.stringify(S),'application/json')}
 function stBlock(){if(!SAVEFAIL)return 0;toast('⚠️ الذاكرة مليانة — مش بنقبل حركة جديدة لحد ما تفضّي مكان');return 1}
-function storageFail(){const e=$('#err');if(e)e.style.display='block';toast('⚠️ آخر تغيير مش محفوظ — نزّل نسخة فورًا')}
+function storageFail(){const e=$('#err');if(e)e.style.display='block';toast('⚠️ آخر تغيير مش محفوظ — نزّل نسخة فورًا',null,true)}
 let RC={};
-let SAVEFAIL=0,SAVEWARNED=0,LASTGOOD=null,MUTEGUARD=0;
+let SAVEFAIL=0,SAVEWARNED=0,LASTGOOD=null;
 const save=()=>{RC={};let str='';
  try{str=JSON.stringify(S);localStorage.setItem(K,str)}
  catch(e){SAVEFAIL=1;
   if(LASTGOOD){try{S=JSON.parse(LASTGOOD)}catch(_){}}
-  try{render()}catch(_){}storageFail();MUTEGUARD=Date.now()+600;return false}
+  try{render()}catch(_){}storageFail();return false}
  SAVEFAIL=0;if(!LASTGOOD||str.length!==LASTGOOD.length)LASTGOOD=str;else LASTGOOD=str;
  const e=$('#err');if(e)e.style.display='none';
  if(str.length>3.2e6&&!SAVEWARNED){SAVEWARNED=1;setTimeout(()=>{try{sheet('البيانات كبرت',`<div class="lead">حجم بياناتك قرب من آخر المتصفح يقدر يحفظه. نزّل نسخة احتياطية من الإعدادات، وامسح الحركات القديمة اللي مش محتاجها.</div><button class="pri" onclick="setSheet();backupNow()">نزّل نسخة دلوقتي</button>`)}catch(_){}},1200)}
@@ -1249,7 +1249,7 @@ document.addEventListener('keydown',e=>{
  e.preventDefault();const el=t,st=el.selectionStart??el.value.length,en=el.selectionEnd??st;
  el.value=el.value.slice(0,st)+d+el.value.slice(en);el.setSelectionRange(st+1,st+1);el.dispatchEvent(new Event('input',{bubbles:true}));
 });
-function toast(m,f){if(Date.now()<MUTEGUARD)return;uf=f;const t=$('#toast');t.innerHTML=esc(m)+(f?'<a onclick="uf&&uf();uf=null;$(\'#toast\').style.display=\'none\'">تراجع</a>':'');t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>{t.style.display='none';uf=null},f?6000:2600)}
+function toast(m,f,force){if(SAVEFAIL&&!force)return;uf=f;const t=$('#toast');t.innerHTML=esc(m)+(f?'<a onclick="uf&&uf();uf=null;$(\'#toast\').style.display=\'none\'">تراجع</a>':'');t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>{t.style.display='none';uf=null},f?6000:2600)}
 function dl(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click()}
 function sheet(t,h,extra){$('#shb').innerHTML=`<div class="grab"></div><div class="hd2"><h3>${t}</h3><button class="xbtn" onclick="closeS()" aria-label="إغلاق">${ico('i-x')}</button></div>${h}`;$('#sh').classList.add('show');$('#shb').scrollTop=0;
  sheetPushed=true;navPush(Object.assign({sh:1},extra||{}));
