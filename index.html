@@ -1044,14 +1044,14 @@ function instPage(){
 }
 function goalsPage(){
  return `<button class="addrow" onclick="goalForm()"><span class="plus">${ico('i-plus')}</span>هدف جديد</button>`+
- (S.goals.length?S.goals.map((g,i)=>{const pct=g.target?Math.min(100,g.saved/g.target*100):0,done=g.saved>=g.target;
+ (S.goals.length?S.goals.map((g,i)=>{const gv=goalVal(g),pct=g.target?Math.min(100,gv/g.target*100):0,done=gv>=g.target,ga=goalAcct(g);
   return `<div class="cmt ${done?'done':''}">
    <div class="cmt-h"><div class="cmt-ic">${ico('i-target')}</div>
-    <div class="cmt-n"><b>${esc(g.n)}</b><small>${done?'وصلت للهدف ✓':'متبقي '+money(Math.max(0,g.target-g.saved))}</small></div>
-    <div class="cmt-a"><b>${money(g.saved)}</b><small>من ${money(g.target)}</small></div></div>
+    <div class="cmt-n"><b>${esc(g.n)}</b><small>${done?'وصلت للهدف ✓':'متبقي '+money(Math.max(0,g.target-gv))}${ga?' · بيتابع رصيد '+esc(ga.n||''):''}</small></div>
+    <div class="cmt-a"><b>${money(gv)}</b><small>من ${money(g.target)}</small></div></div>
    <div class="trk"><i style="width:${pct}%"></i></div>
-   <div class="cmt-m"><span>${fmt(Math.round(pct))}٪ خلصت</span><span>${money(Math.max(0,g.target-g.saved))} باقي</span></div>
-   <div class="cmt-acts">${done?'':`<button class="abtn pri2" onclick="goalAdd(${i})">＋ إضافة مبلغ</button>`}
+   <div class="cmt-m"><span>${fmt(Math.round(pct))}٪ خلصت</span><span>${money(Math.max(0,g.target-gv))} باقي</span></div>
+   <div class="cmt-acts">${done||ga?'':`<button class="abtn pri2" onclick="goalAdd(${i})">＋ إضافة مبلغ</button>`}
     <button class="ibtn" onclick="delGoal(${i})" aria-label="حذف الهدف">${ico('i-trash')}</button></div>
   </div>`}).join(''):`<div class="card"><div class="empty">${ico('i-target')}<div>مفيش أهداف لسه</div></div></div>`);
 }
@@ -1809,12 +1809,22 @@ function addInst(){
 }
 function delInst(i){if(!confirm('حذف القسط؟'))return;S.inst.splice(i,1);save();render()}
 /* ---------- goals ---------- */
+/* a goal either tracks an account's balance by itself, or keeps a running total
+   he adds to by hand. Additive: goals without g.mode are manual, as before. */
+const goalVal=g=>(g&&g.mode==='acct'&&g.acct)?Math.max(0,bal(g.acct)):(+g.saved||0);
+const goalAcct=g=>(g&&g.mode==='acct')?(S.accts.find(a=>a.id===g.acct)||{}):null;
 const goalForm=()=>sheet('هدف جديد',`<div class="flab">اسم الهدف</div><div class="field"><input id="gn" placeholder="مثلاً: لابتوب"></div>
  <div class="flab">المبلغ المستهدف</div><div class="field">${ico('i-cur')}<input id="gt" type="text" inputmode="decimal" data-num></div>
  <div class="flab">المدخر لحد دلوقتي</div><div class="field"><input id="gs" type="text" inputmode="decimal" data-num value="0"></div>
+ <div class="flab">أو خليه يتابع حساب بنفسه</div>
+ <select id="ga" class="field"><option value="">مش متابع — هضيف بنفسي</option>${S.accts.map(a=>`<option value="${a.id}">${esc(a.n)}</option>`).join('')}</select>
+ <div class="lead" style="font-size:11.5px;margin-top:-2px">لو اخترت حساب، الهدف بيتحدث لوحده من رصيد الحساب — كل تحويل أو مصروف منه بيتحسب.</div>
  <div class="cta"><button onclick="addGoal()">إضافة</button></div>`);
-function addGoal(){const n=($('#gn').value||'').trim(),t=nv('gt');if(!n||!(t>0))return toast('راجع البيانات');S.goals.push({n,target:t,saved:nv('gs')||0});save();closeS();render()}
-function goalAdd(i){const v=+prompt('المبلغ اللي هتضيفه؟');if(v>0){S.goals[i].saved+=v;save();render()}}
+function addGoal(){const n=($('#gn').value||'').trim(),t=nv('gt'),ac=$('#ga')?$('#ga').value:'';if(!n||!(t>0))return toast('راجع البيانات');
+ const g={n,target:t,saved:ac?0:(nv('gs')||0)};if(ac){g.mode='acct';g.acct=ac}
+ S.goals.push(g);save();closeS();render();toast(ac?'الهدف بيتابع الحساب لوحده':'اتضاف الهدف')}
+function goalAdd(i){const g=S.goals[i];if(g&&g.mode==='acct')return toast('الهدف ده بيتابع رصيد الحساب لوحده — حرّك فلوس للحساب وهو هيتحدث');
+ const v=+prompt('المبلغ اللي هتضيفه؟');if(v>0){g.saved=(+g.saved||0)+v;save();render()}}
 function delGoal(i){if(!confirm('حذف الهدف؟'))return;S.goals.splice(i,1);save();render()}
 /* ---------- plans ---------- */
 const PD=()=>{const r=salaryRecs().slice(-3);return{a:r.length?r.reduce((s,x)=>s+ +x.amount,0)/r.length:0,d:payDay()||PDEF}};
