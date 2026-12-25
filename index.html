@@ -732,10 +732,10 @@ const acctIcon=n=>/بنك|حساب|فيزا|كريديت/.test(n)?'i-bank':/مح
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function upcoming(K){
  const g=rng(K||mk(new Date())),t=today(),o=[];
- S.inst.forEach(x=>{if(x.paid<x.n){const k=nextK(x.last||prevK(mk(new Date())));const d=k+'-'+pad(clampDay(k,x.day));if(d>t&&d<=g[1])o.push({d,l:x.name,i:'i-cal',a:+x.amt})}});
- S.rec.filter(x=>x.type==='expense').forEach(x=>{const k=nextK(x.last||mk(new Date()));const d=k+'-'+pad(clampDay(k,x.day));if(d>t&&d<=g[1])o.push({d,l:x.title||x.category,i:'i-repeat',a:+x.amount})});
+ S.inst.forEach(x=>{if(x.paid<x.n){const k=nextK(x.last||prevK(mk(new Date())));const d=k+'-'+pad(clampDay(k,x.day));if(d>=t&&d<=g[1])o.push({d,l:x.name,i:'i-cal',a:+x.amt})}});
+ S.rec.filter(x=>x.type==='expense').forEach(x=>{const k=nextK(x.last||mk(new Date()));const d=k+'-'+pad(clampDay(k,x.day));if(d>=t&&d<=g[1])o.push({d,l:x.title||x.category,i:'i-repeat',a:+x.amount})});
  S.debts.forEach((d,ix)=>{if(!d.paid&&d.dir==='عليا'&&d.due&&d.due<=g[1])o.push({d:d.due<t?t:d.due,l:d.who,i:'i-arrow-r',a:rem(d),t:ix})});
- S.jam.forEach(x=>{for(let q=0;q<x.n;q++){const k=mshift(x.start,q);if(k<mk(new Date())||k>g[1].slice(0,7))continue;if(!x.pays[k])o.push({d:k===mk(new Date())?t:k+'-01',l:x.name,i:'i-users',a:+x.amt})}});
+ S.jam.forEach(x=>{const ck=mk(new Date());for(let q=0;q<x.n;q++){const k=mshift(x.start,q);if(k>g[1].slice(0,7))continue;if(x.pays[k])continue;o.push({d:k<=ck?t:k+'-01',l:x.name,i:'i-users',a:+x.amt})}});
  o.sort((a,b)=>a.d.localeCompare(b.d));
  return{items:o,tot:o.reduce((a,x)=>a+x.a,0)};
 }
@@ -922,6 +922,7 @@ function dueList(from,to){
  S.debts.filter(d=>!d.paid&&d.dir==='عليا'&&d.due).forEach(d=>{if(d.due<=to)out.push({d:d.due<from?from:d.due,a:rem(d),k:'debts'})});
  S.inst.forEach(x=>{const l=+x.paid||0;for(let i=0;i<x.n-l;i++){const k=mshift(x.last,i+1);const dd=k+'-'+pad(clampDay(k,x.day));if(dd<=to)out.push({d:dd<from?from:dd,a:+x.amt,k:'inst',late:dd<from})}});
  S.jam.forEach(x=>{for(let q=0;q<x.n;q++){const k=mshift(x.start,q);if(x.pays[k])continue;const dd=k+'-01';if(dd<=to)out.push({d:dd<from?from:dd,a:+x.amt,k:'jam',late:dd<from})}});
+ S.rec.filter(x=>x.type==='expense').forEach(x=>{const k=nextK(x.last||mk(new Date()));const dd=k+'-'+pad(clampDay(k,x.day));if(dd<=to)out.push({d:dd<from?from:dd,a:+x.amount,k:'rec',late:dd<from})});
  return out;
 }
 function commitSummary(){
