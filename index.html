@@ -1154,7 +1154,7 @@ function stats(){
 
  if(ct.length&&tot>0)ins.push({i:'i-pulse',t:`أعلى بند عندك <b>${esc(ct[0][0])}</b> بـ ${money(ct[0][1])}، يعني ${fmt(Math.round(ct[0][1]/tot*100))}٪ من مصروفك.`});
  if(rawTot<0)ins.push({i:'i-info',t:`المرتجعات في الفترة دي أكتر من المصروف بـ ${money(-rawTot)} — يعني الفترة دي رجّعتلك فلوس.`});
- if(cf.cur&&bud)ins.push({i:proj>bud?'i-bell':'i-info',t:`على نفس المعدل، آخر الدورة هيبقى <b>${money(proj)}</b> — ${proj>bud?'أعلى من ميزانيتك بـ '+money(proj-bud):'جوه ميزانيتك بـ '+money(bud-proj)}.`});
+ if(cf.cur&&bud&&statRange==='m')ins.push({i:proj>bud?'i-bell':'i-info',t:`على نفس المعدل، آخر الدورة هيبقى <b>${money(proj)}</b> — ${proj>bud?'أعلى من ميزانيتك بـ '+money(proj-bud):'جوه ميزانيتك بـ '+money(bud-proj)}.`});
  return `<div class="sh" style="margin-top:4px"><h2 style="font-size:19px">التقارير</h2><a onclick="repSheet()">${ico('i-pdf')}</a></div>
  <div style="font-size:12px;color:var(--ink2);margin:-4px 2px 0">${label}</div>
  <div class="seg" style="margin:12px 0 10px">
