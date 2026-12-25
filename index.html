@@ -1074,7 +1074,7 @@ let statRange='m';
 function statList(){
  if(statRange==='m')return{list:ML(sel),label:mname()+(rl()?' · '+rl():''),k:sel};
  if(statRange==='q'){const g=[rng(mshift(sel,-2))[0],rng(sel)[1]];return{list:S.records.filter(r=>inR(r,g)),label:'آخر ٣ شهور',k:sel}}
- const y=sel.slice(0,4);return{list:S.records.filter(r=>r.date>=y+'-01-01'&&r.date<=y+'-12-31'),label:'سنة '+y,k:sel};
+ const y=sel.slice(0,4);return{list:S.records.filter(r=>r.date>=y+'-01-01'&&r.date<=y+'-12-31'),label:'سنة '+toAr(y),k:sel};
 }
 function prevPeriodList(){
  if(statRange==='m')return ML(prevK(sel));
@@ -1106,7 +1106,7 @@ function periodCompare(){
  return{cur,prev:sum(w.list,'expense'),partial:w.partial,like:w.like,label:w.label};
 }
 function stats(){
- const {list:L,label}=statList(),rawTot=sum(L,'expense'),I=sum(L,'income'),ctAll=catTot(L),posT=ctAll.reduce((a,x)=>a+x[1],0),refT=L.filter(x=>!x.x&&x.type==='refund').reduce((a,x)=>a-Math.abs(+x.amount),0),tot=posT+refT,mx=ctAll[0]?ctAll[0][1]:1;
+ const {list:L,label}=statList(),rawTot=sum(L,'expense'),I=sum(L,'income'),ctAll=catTot(L),posT=ctAll.reduce((a,x)=>a+x[1],0),refT=rawTot-posT,tot=posT+refT,mx=ctAll[0]?ctAll[0][1]:1;
  const ct=ctAll.length>6?[...ctAll.slice(0,5),['فئات تانية',ctAll.slice(5).reduce((a,x)=>a+x[1],0)]]:ctAll;
  let off=0;const arcs=ct.map(([n,v],i)=>{const p=+(posT>0?v/posT*100:0);const s=`<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${PAL()[i%9]}" stroke-width="6" stroke-dasharray="${p.toFixed(2)} ${(100-p).toFixed(2)}" stroke-dashoffset="${(25-off).toFixed(2)}"/>`;off+=p;return s}).join('');
  const months=[...Array(6)].map((_,i)=>{const k=mshift(sel,i-5),l=ML(k);return{k,label:msh(k),i:sum(l,'income'),e:sum(l,'expense')}});
@@ -1144,7 +1144,7 @@ function stats(){
    <div class="stack" style="margin:0"><i class="s ${sp2>b2?'over':''}" style="width:${p2}%"></i></div>
    <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink3);margin-top:7px"><span>اتصرف ${money(sp2)} (${fmt(Math.round(p2))}٪)</span><span style="color:${rem2<0?'var(--danger)':'var(--ink2)'};font-weight:700">${rem2<0?'تجاوز '+money(-rem2):'فاضل '+money(rem2)}</span></div></div>`})()}
  <div class="sh"><h2>المصروف حسب الفئة</h2><a onclick="repSheet()">PDF</a></div>
- <div class="card" style="padding:4px 15px 12px">${tot?`<div class="donut">
+ <div class="card" style="padding:4px 15px 12px">${posT>0?`<div class="donut">
   <svg width="128" height="128" viewBox="0 0 42 42" style="flex:none"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--surface2)" stroke-width="6"/>${arcs}
    <text x="21" y="20.2" text-anchor="middle" font-size="4" font-weight="700" fill="currentColor">${fmt(tot)}</text>
    <text x="21" y="24.6" text-anchor="middle" font-size="2.4" style="fill:var(--ink2)">إجمالي المصروف</text></svg>
@@ -1554,7 +1554,7 @@ function budPage(){
   <div class="psub">${c.total>0?`من ${money(c.total)}، صرفت ${money(c.spent)}، ${fmt(Math.round(c.pct))}٪`:`ميزانية الدورة اتغطّت — زيادة الدورة اللي فاتت ${money(-c.total)}`}</div>
   ${c.carry?`<div class="pcarry"><span><b>${fmt(c.typed)}</b> اللي حطيته</span><span>${c.carry>0?'+':'−'} <b>${fmt(Math.abs(c.carry))}</b> مرحّل من الدورة اللي فاتت</span><span>= <b>${fmt(c.total)}</b> للدورة دي</span></div>`:''}
   <div class="pcyc">${ico('i-cal')}<span>${fdShort(c.ci.start)} – ${fdShort(c.ci.end)}</span>${c.isCur?`<span class="sep">،</span><span>باقي <b>${fmt(c.leftDays)}</b> يوم</span>`:''}</div>
-  <div class="budday"><span>ليك في اليوم</span><span><b class="${dayRef>0?'':'neg'}">${fmt(dayRef)}</b> ${esc(S.cur)} على ${fmt(c.leftDays)} يوم</span></div>
+  ${c.isCur?`<div class="budday"><span>ليك في اليوم</span><span><b class="${dayRef>0?'':'neg'}">${fmt(dayRef)}</b> ${esc(S.cur)} على ${fmt(c.leftDays)} يوم</span></div>`:''}
   <div class="stack"><i class="s ${c.spent>c.total?'over':''}" style="width:${pS}%"></i>${pC>0?`<i class="c" style="width:${pC}%"></i>`:''}<i class="f" style="width:${pF}%"></i></div>
   <div class="budg">
    <div><small><i style="background:var(--brand)"></i>اتصرف</small><b>${fmt(c.spent)}</b></div>
