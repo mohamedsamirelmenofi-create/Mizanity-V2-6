@@ -460,6 +460,10 @@ nav .it{font-size:11.5px;gap:4px;padding-top:6px}
 .limrow.over b{color:var(--danger)}
 .limrow.under{background:var(--warnbg);color:var(--warnink)}
 .limrow.under b{color:var(--warnink)}
+.rkpi{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-bottom:11px}
+.rkpi>div{background:var(--surface);border-radius:14px;padding:9px 6px;text-align:center;box-shadow:var(--sh);min-width:0}
+.rkpi small{display:block;font-size:10px;color:var(--ink3);margin-bottom:2px;white-space:nowrap}
+.rkpi b{font-size:14px;font-weight:700;letter-spacing:-.3px;white-space:nowrap}
 .ychart{display:flex;align-items:flex-end;gap:5px;height:120px}
 .yb{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;height:100%;min-width:0}
 .yb-i{flex:1;display:flex;align-items:flex-end;gap:1.5px;width:100%;height:100%}
@@ -1042,7 +1046,7 @@ function periodCompare(){
  return{cur,prev,partial:false,label:statRange==='q'?'الـ٣ شهور اللي قبلهم':'سنة '+fmt(+sel.slice(0,4)-1)};
 }
 function stats(){
- const {list:L,label}=statList(),rawTot=sum(L,'expense'),tot=Math.max(0,rawTot),ctAll=catTot(L),mx=ctAll[0]?ctAll[0][1]:1;
+ const {list:L,label}=statList(),rawTot=sum(L,'expense'),I=sum(L,'income'),tot=Math.max(0,rawTot),ctAll=catTot(L),mx=ctAll[0]?ctAll[0][1]:1;
  const ct=ctAll.length>6?[...ctAll.slice(0,5),['فئات تانية',ctAll.slice(5).reduce((a,x)=>a+x[1],0)]]:ctAll;
  let off=0;const arcs=ct.map(([n,v],i)=>{const p=+v/tot*100;const s=`<circle cx="21" cy="21" r="15.9155" fill="none" stroke="${PAL()[i%9]}" stroke-width="6" stroke-dasharray="${p.toFixed(2)} ${(100-p).toFixed(2)}" stroke-dashoffset="${(25-off).toFixed(2)}"/>`;off+=p;return s}).join('');
  const months=[...Array(6)].map((_,i)=>{const k=mshift(sel,i-5),l=ML(k);return{k,label:msh(k),i:sum(l,'income'),e:sum(l,'expense')}});
@@ -1063,11 +1067,23 @@ function stats(){
  if(cf.cur&&bud)ins.push({i:proj>bud?'i-bell':'i-info',t:`على نفس المعدل، آخر الدورة هيبقى <b>${money(proj)}</b> — ${proj>bud?'أعلى من ميزانيتك بـ '+money(proj-bud):'جوه ميزانيتك بـ '+money(bud-proj)}.`});
  return `<div class="sh" style="margin-top:4px"><h2 style="font-size:19px">التقارير</h2><a onclick="repSheet()">${ico('i-pdf')}</a></div>
  <div style="font-size:12px;color:var(--ink2);margin:-4px 2px 0">${label}</div>
- <div class="seg" style="margin:12px 0 2px">
+ <div class="seg" style="margin:12px 0 10px">
   <button class="${statRange==='m'?'on':''}" onclick="statRange='m';render()">هذا الشهر</button>
   <button class="${statRange==='q'?'on':''}" onclick="statRange='q';render()">٣ شهور</button>
   <button class="${statRange==='y'?'on':''}" onclick="statRange='y';render()">السنة</button></div>
- <div class="sh"><h2>المصروف حسب الفئة</h2></div>
+ <div class="rkpi">
+  <div><small>الدخل</small><b class="pos">${fmt(I)}</b></div>
+  <div><small>المصروف</small><b class="neg">${fmt(Math.max(0,rawTot))}</b></div>
+  <div><small>الصافي</small><b class="${I-rawTot<0?'neg':'pos'}">${fmt(I-rawTot)}</b></div>
+  <div><small>ادخار</small><b class="${I&&(I-rawTot)/I<0?'neg':'pos'}">${I?fmt(Math.round((I-rawTot)/I*100))+'٪':'—'}</b></div>
+ </div>
+ ${(()=>{const cf2=cinfo(sel),b2=budEff(sel);if(statRange!=='m'||!b2)return'';
+  const sp2=Math.max(0,rawTot),p2=Math.min(100,b2>0?sp2/b2*100:0),rem2=b2-sp2;
+  return `<div class="card" style="padding:13px 15px 14px;margin-bottom:10px" onclick="go('bud')">
+   <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--ink2);margin-bottom:8px"><span>ميزانية الدورة</span><b style="font-size:14px;color:var(--ink)">${money(b2)}</b></div>
+   <div class="stack" style="margin:0"><i class="s ${sp2>b2?'over':''}" style="width:${p2}%"></i></div>
+   <div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--ink3);margin-top:7px"><span>اتصرف ${money(sp2)} (${fmt(Math.round(p2))}٪)</span><span style="color:${rem2<0?'var(--danger)':'var(--ink2)'};font-weight:700">${rem2<0?'تجاوز '+money(-rem2):'فاضل '+money(rem2)}</span></div></div>`})()}
+ <div class="sh"><h2>المصروف حسب الفئة</h2><a onclick="repSheet()">PDF</a></div>
  <div class="card" style="padding:4px 15px 12px">${tot?`<div class="donut">
   <svg width="128" height="128" viewBox="0 0 42 42" style="flex:none"><circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--surface2)" stroke-width="6"/>${arcs}
    <text x="21" y="20.2" text-anchor="middle" font-size="4" font-weight="700" fill="currentColor">${fmt(tot)}</text>
