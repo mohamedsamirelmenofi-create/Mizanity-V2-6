@@ -654,12 +654,12 @@ function salaryRecs(){return S.records.filter(r=>r.type==='income'&&r.category==
 function payDay(){
  if(S.cyc===0)return 0;
  if(S.payDay)return Math.min(31,Math.max(1,+S.payDay));
- return 25;
+ return 24;
 }
 function salaryIn(K){const r=salaryRecs().find(x=>x.date.slice(0,7)===K);return r?r.date:''}
 function cycleStart(K){
  if(S.cyc===0)return K+'-01';
- return K+'-'+pad(clampDay(K,payDay()||25));
+ return K+'-'+pad(clampDay(K,payDay()||24));
 }
 function rng(K){
  if(RC[K])return RC[K];
@@ -718,8 +718,39 @@ function upcoming(K){
 }
 /* ---------- render ---------- */
 let sel=mk(new Date()),view='home',allM=false,pt='debts',_lastHero='';
-function go(v){view=v;render();scrollTo({top:0,behavior:'instant'})}
-function setMonth(v){sel=v;RC={};render()}
+function go(v){view=v;render();scrollTo({top:0,behavior:'instant'});navPush()}
+function setMonth(v){sel=v;RC={};render();navPush()}
+function setRange(v){statRange=v;render();navPush()}
+/* ---------- navigation history (PWA back) ---------- */
+let navQuiet=false,navPopping=false,sheetPushed=false;
+const HIS=(typeof history!=='undefined'&&history&&history.pushState&&history.replaceState)?history:null;
+const navUrl=()=>'#/'+view+'/'+sel+(statRange!=='m'?'/'+statRange:'');
+function navPush(extra){if(navQuiet||!HIS)return;try{HIS.pushState(Object.assign({v:view,m:sel,r:statRange},extra||{}),'','#/'+view+'/'+sel+(statRange!=='m'?'/'+statRange:''))}catch(e){}}
+function navBoot(){
+ if(!HIS||typeof location==='undefined')return;
+ const h=(location.hash||'').replace(/^#\/?/,'');
+ if(h){const p=h.split('/');
+  if(['home','tx','plan','stats','more','bud'].includes(p[0]))view=p[0];
+  if(p[1]&&/^\d{4}-\d{2}$/.test(p[1]))sel=p[1];
+  if(p[2]&&['m','q','y'].includes(p[2]))statRange=p[2];
+ }
+ try{HIS.replaceState({v:view,m:sel,r:statRange},'','#/'+view+'/'+sel+(statRange!=='m'?'/'+statRange:''))}catch(e){}
+}
+if(typeof addEventListener==='function')addEventListener('popstate',e=>{
+ if(navPopping){navPopping=false;return}
+ if(navQuiet)return;
+ const st=e.state;
+ if(!st)return;
+ if(st.sh){
+  if(st.ys){navQuiet=true;yearSheet(st.ys);navQuiet=false}
+  return;
+ }
+ const sh=$('#sh');if(sh&&sh.classList.contains('show'))sh.classList.remove('show');
+ if(st.v&&st.v!==view)view=st.v;
+ if(st.m&&st.m!==sel){sel=st.m;RC={}}
+ if(st.r&&st.r!==statRange)statRange=st.r;
+ render();
+});
 function syncDates(){
  $$('.field>input[type=date]').forEach(inp=>{
   const f=inp.parentElement;
@@ -1040,7 +1071,7 @@ function periodCompare(){
   const el=Math.min(cf.el,pLen),pe=dAdd(pg[0],el-1);
   const prev=sum(S.records.filter(r=>r.date>=pg[0]&&r.date<=pe),'expense');
   const partial=cf.el<cf.len;
-  return{cur,prev,partial,label:partial?('أول '+fmt(el)+' يوم من '+msh(p)):msh(p)};
+  return{cur,prev,partial,label:partial?(el<=1?'يوم واحد من الدورة اللي فاتت':('أول '+fmt(el)+' يوم من الدورة اللي فاتت ('+fdShort(pg[0])+' – '+fdShort(pe)+')')):(fdShort(pg[0])+' – '+fdShort(pg[1]))};
  }
  const prev=sum(prevPeriodList(),'expense');
  return{cur,prev,partial:false,label:statRange==='q'?'الـ٣ شهور اللي قبلهم':'سنة '+fmt(+sel.slice(0,4)-1)};
@@ -1068,9 +1099,9 @@ function stats(){
  return `<div class="sh" style="margin-top:4px"><h2 style="font-size:19px">التقارير</h2><a onclick="repSheet()">${ico('i-pdf')}</a></div>
  <div style="font-size:12px;color:var(--ink2);margin:-4px 2px 0">${label}</div>
  <div class="seg" style="margin:12px 0 10px">
-  <button class="${statRange==='m'?'on':''}" onclick="statRange='m';render()">هذا الشهر</button>
-  <button class="${statRange==='q'?'on':''}" onclick="statRange='q';render()">٣ شهور</button>
-  <button class="${statRange==='y'?'on':''}" onclick="statRange='y';render()">السنة</button></div>
+  <button class="${statRange==='m'?'on':''}" onclick="setRange('m')">هذا الشهر</button>
+  <button class="${statRange==='q'?'on':''}" onclick="setRange('q')">٣ شهور</button>
+  <button class="${statRange==='y'?'on':''}" onclick="setRange('y')">السنة</button></div>
  <div class="rkpi">
   <div><small>الدخل</small><b class="pos">${fmt(I)}</b></div>
   <div><small>المصروف</small><b class="neg">${fmt(Math.max(0,rawTot))}</b></div>
@@ -1155,9 +1186,13 @@ document.addEventListener('keydown',e=>{
 });
 function toast(m,f){uf=f;const t=$('#toast');t.innerHTML=esc(m)+(f?'<a onclick="uf&&uf();uf=null;$(\'#toast\').style.display=\'none\'">تراجع</a>':'');t.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>{t.style.display='none';uf=null},f?6000:2600)}
 function dl(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click()}
-function sheet(t,h){$('#shb').innerHTML=`<div class="grab"></div><div class="hd2"><h3>${t}</h3><button class="xbtn" onclick="closeS()" aria-label="إغلاق">${ico('i-x')}</button></div>${h}`;$('#sh').classList.add('show');$('#shb').scrollTop=0;
+function sheet(t,h,extra){$('#shb').innerHTML=`<div class="grab"></div><div class="hd2"><h3>${t}</h3><button class="xbtn" onclick="closeS()" aria-label="إغلاق">${ico('i-x')}</button></div>${h}`;$('#sh').classList.add('show');$('#shb').scrollTop=0;
+ sheetPushed=true;navPush(Object.assign({sh:1},extra||{}));
  $$('#shb [data-num]').forEach(el=>{if(el.value!==''){el.dataset.v=toLat(el.value);el.value=toAr(el.dataset.v)}});syncDates()}
-const closeS=()=>$('#sh').classList.remove('show');
+function closeS(){
+ const el=$('#sh');if(el)el.classList.remove('show');
+ if(sheetPushed){sheetPushed=false;if(HIS){navPopping=true;HIS.back()}}
+}
 const opt=(v,s)=>`<option ${String(v)===String(s)?'selected':''}>${esc(v)}</option>`;
 const aopt=s=>S.accts.map(a=>`<option value="${a.id}" ${a.id===s?'selected':''}>${esc(a.n)}</option>`).join('');
 /* ---------- tx form ---------- */
@@ -1299,8 +1334,8 @@ function budgetSheet(){
  sheet('الميزانية',`<div class="lead">ميزانية الدورة ${fdShort(_c.ci.start)} – ${fdShort(_c.ci.end)}${_c.carry?` — ${money(_c.typed)} اللي حطيته ${_c.carry>0?'+':'−'} ${money(Math.abs(_c.carry))} مرحّل = ${money(_c.total)}`:_c.flex?` — المرن المتاح للتوزيع ${money(_c.flex)}`:''}</div>
  <div class="field">${ico('i-cur')}<input id="bt" type="text" inputmode="decimal" data-num placeholder="٠" value="${S.budgets[sel]||''}"></div>
  <div class="flab">بداية الدورة</div>
- <div class="field">${ico('i-cal')}<input id="cycd" type="text" inputmode="decimal" data-num placeholder="٢٥" value="${toAr(payDay()||25)}"><span style="font-size:11px;color:var(--ink3);white-space:nowrap">يوم من الشهر</span></div>
- <div class="lead" style="font-size:11.5px;margin-top:-2px">الدورة من يوم ${fmt(payDay()||25)} من الشهر لحد اليوم اللي قبله في الشهر اللي بعده. غيّر الرقم هنا وكل حاجة في التطبيق تتبعيه.</div>
+ <div class="field">${ico('i-cal')}<input id="cycd" type="text" inputmode="decimal" data-num placeholder="٢٤" value="${toAr(payDay()||24)}"><span style="font-size:11px;color:var(--ink3);white-space:nowrap">يوم من الشهر</span></div>
+ <div class="lead" style="font-size:11.5px;margin-top:-2px">الدورة من يوم ${fmt(payDay()||24)} من الشهر لحد اليوم اللي قبله في الشهر اللي بعده. غيّر الرقم هنا وكل حاجة في التطبيق تتبعيه.</div>
  <button class="sec" onclick="sugB()">اقترح من متوسط آخر ٣ شهور</button>
  <button class="sec" onclick="budDistribute()">وزّع المرن على الفئات<span class="v">${money(_c.flex)}</span></button>
  <button class="sec" onclick="rollB()">رحّل متبقي الدورة اللي فاتت</button>
@@ -1309,8 +1344,8 @@ function budgetSheet(){
  <div class="cta"><button onclick="saveB()">حفظ</button></div>`);
 }
 function saveB(){S.budgets[sel]=nv('bt')||0;
- const cd=Math.min(31,Math.max(1,Math.round(nv('cycd'))||25));
- if(cd!==(+S.payDay||25))S.payDay=cd;
+ const cd=Math.min(31,Math.max(1,Math.round(nv('cycd'))||24));
+ if(cd!==(+S.payDay||24))S.payDay=cd;
  $$('.cbi').forEach(i=>{const v=numOf(i),inh=+(S.cb[i.dataset.c]||0);
   if(v!==inh)cbSet(sel,i.dataset.c,v);
   else if(S.cbM&&S.cbM[sel])delete S.cbM[sel][i.dataset.c]});
@@ -1880,9 +1915,10 @@ const RCSS=`<style>
 .k b.pos{color:#0F5C45}.k b.neg{color:#B23B3E}
 h2{font-size:13.5px;margin:14px 0 7px;color:#0F5C45;display:flex;align-items:center;gap:8px}
 h2:after{content:"";flex:1;height:1px;background:#DDE7E0}
-table{width:100%;border-collapse:collapse;font-size:11.5px}
-th{background:#F1F5F2;font-size:10px;color:#5C6C64;font-weight:700;padding:6px 8px;text-align:right;border-bottom:1px solid #DDE7E0}
-td{padding:5.5px 8px;border-bottom:1px solid #EDF2EE;text-align:right;vertical-align:middle}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+th{background:#F1F5F2;font-size:10.5px;color:#5C6C64;font-weight:700;padding:6px 8px;text-align:right;border-bottom:1px solid #DDE7E0}
+td{padding:6px 8px;border-bottom:1px solid #EDF2EE;text-align:right;vertical-align:middle;font-weight:600}
+tbody tr:last-child td{border-top:1.5px solid #C9D8CF;border-bottom:0;background:#F7FAF8}
 tbody tr:nth-child(even) td{background:#FAFCFA}
 .bar{height:7px;background:#E7EEE9;border-radius:5px;width:100%;min-width:64px}
 .bar i{display:block;height:7px;border-radius:5px;background:#0F5C45}
@@ -1946,14 +1982,19 @@ function repPages(g,title,bud){
    p1+=`<h2>إيقاع الصرف يوم بيوم</h2><div class="mon">${dv.map((v,i)=>`<div><i class="e" style="height:${Math.round(v/mxd*100)}%"></i></div>`).join('')}</div>
    <div class="note">أعلى يوم صرف ${money(Math.max(...dv))}، ومتوسط ${money(Math.round(E/Math.max(1,days)))} في اليوم على مدى ${fmt(days)} يوم.</div>`;
   }
-  p1+=`<h2>المصروف حسب الفئة</h2>`+(ct.length?tbl(['الفئة','المبلغ','النسبة','',`الفترة اللي فاتت`,...(B?['الحد']:[])],ct.slice(0,10).map(([n,v])=>{
-   const pv=pm[n]||0,d=pv?Math.round((v-pv)/pv*100):null;
-   return [esc(n),money(v),fmt(E>0?Math.round(v/E*100):0)+'٪',`<div class="bar"><i style="width:${Math.round(v/mx*100)}%"></i></div>`,
-    pv?`<span style="color:${d>0?'#B23B3E':'#0F5C45'}">${d>0?'+':'−'}${fmt(Math.abs(d))}٪</span>`:'<span style="color:#8FA096">جديد</span>',
-    ...(B?[cbOf(K0,n)?money(cbOf(K0,n)):'—']:[])]})):'<div class="note">مفيش مصروفات في الفترة دي.</div>');
+  if(ct.length){
+   const rows=ct.slice(0,10).map(([n,v])=>{
+    const pv=pm[n]||0,d=pv?Math.round((v-pv)/pv*100):null;
+    return [esc(n),`<b>${money(v)}</b>`,fmt(E>0?Math.round(v/E*100):0)+'٪',`<div class="bar"><i style="width:${Math.round(v/mx*100)}%"></i></div>`,
+     pv?`<span style="color:${d>0?'#B23B3E':'#0F5C45'}">${d>0?'+':'−'}${fmt(Math.abs(d))}٪</span>`:'<span style="color:#8FA096">جديد</span>',
+     ...(B?[cbOf(K0,n)?money(cbOf(K0,n)):'—']:[])];
+   });
+   rows.push([`<b>الإجمالي</b>`,`<b>${money(E)}</b>`,`<b>١٠٠٪</b>`,'',`<b>${PE?money(PE):'—'}</b>`,...(B?[`<b>${money(ct.reduce((a,x)=>a+cbOf(K0,x[0]),0))}</b>`]:[])]);
+   p1+=`<h2>المصروف حسب الفئة</h2>`+tbl(['الفئة','المبلغ','النسبة','','الفترة اللي فاتت',...(B?['الحد']:[])],rows);
+  } else p1+=`<h2>المصروف حسب الفئة</h2><div class="note">مفيش مصروفات في الفترة دي.</div>`;
  }
  const ins=[];
- if(ct.length&&E>0)ins.push(`أكبر بند <b>${esc(ct[0][0])}</b> بـ ${money(ct[0][1])}، يعني ${fmt(Math.round(ct[0][1]/E*100))}٪ من مصروفك.`);
+ if(ct.length&&E>0)ins.push(`أكبر بند عندك هو «${esc(ct[0][0])}» بـ ${money(ct[0][1])}، يعني ${fmt(Math.round(ct[0][1]/E*100))}٪ من مصروفك.`);
  if(PE>0){const d=Math.round((E-PE)/PE*100);ins.push(`مصروفك ${d<=0?'أقل':'أكتر'} ${fmt(Math.abs(d))}٪ من الفترة اللي قبلها (${money(PE)}).`);}
  if(spentDays)ins.push(`صرفت في ${fmt(spentDays)} يوم من ${fmt(elapsed)}${isCur?' (الدورة لسه شغالة)':''}، بمتوسط ${money(Math.round(avgDay))} في اليوم.`);
  if(I>0)ins.push(`سجلت دخل ${money(I)} وصافي ${money(I-E)}${save>=0?' — نسبة ادخار '+fmt(save)+'٪':''}.`);
@@ -1988,7 +2029,7 @@ function savePdf(){const a=document.createElement('a');a.href=URL.createObjectUR
 function sharePdf(){const f=new File([PDF.blob],PDF.name,{type:'application/pdf'});if(navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f],title:PDF.name}).catch(()=>{});else{savePdf();toast('اتحفظ الملف — ابعته من مدير الملفات')}}
 function repSheet(){const g=rng(sel);sheet('تقرير PDF',`<div class="lead">تقرير بالحركات والأرصدة والالتزامات، يطلع ملف PDF تقدر تبعته أو تحفظه.</div>
  <button class="pri" style="margin:0" onclick="makePdf(rng(sel),'تقرير '+mname(),1)">تقرير الدورة الحالية</button>
- <button class="sec" onclick="makePdf(['${sel.slice(0,4)}-01-01','${sel.slice(0,4)}-12-31'],'التقرير السنوي ${sel.slice(0,4)}',0)">التقرير السنوي ${sel.slice(0,4)}</button>
+ <button class="sec" onclick="makePdf(['${sel.slice(0,4)}-01-01','${sel.slice(0,4)}-12-31'],'التقرير السنوي ${toAr(sel.slice(0,4))}',0)">التقرير السنوي ${toAr(sel.slice(0,4))}</button>
  <div class="flab">فترة مخصصة</div><div class="two"><div class="field">${ico('i-cal')}<input id="rf" type="date" value="${g[0]}"></div><div class="field">${ico('i-cal')}<input id="re" type="date" value="${g[1]}"></div></div>
  <button class="sec" onclick="makePdf([$('#rf').value,$('#re').value],'تقرير فترة مخصصة',0)">إنشاء</button>`)}
 function yearSheet(y){
@@ -2002,9 +2043,9 @@ function yearSheet(y){
  const bars=R.map(x=>{
   const a=x.i/mxn*100,b=x.e/mxn*100;
   return `<div class="yb"><div class="yb-i">${x.i>0?`<i style="height:${a}%"></i>`:''}${x.e>0?`<i class="e" style="height:${b}%"></i>`:''}</div><small>${x.n}</small></div>`}).join('');
- sheet('التقرير السنوي',`<div class="lead">${y} — من يناير لديسمبر${PY.length?`، ومقارنة بـ ${y-1}`:''}</div>
- <button class="pri" style="margin:0 0 10px" onclick="makePdf(['${y}-01-01','${y}-12-31'],'التقرير السنوي ${y}',0)">PDF للسنة</button>
- <div class="seg" style="margin-bottom:10px"><button onclick="yearSheet(${y-1})">${y-1}</button><button class="on">${y}</button><button onclick="yearSheet(${y+1})">${y+1}</button></div>
+ sheet('التقرير السنوي',`<div class="lead">${toAr(y)} — من يناير لديسمبر${PY.length?`، ومقارنة بـ ${toAr(y-1)}`:''}</div>
+ <button class="pri" style="margin:0 0 10px" onclick="makePdf(['${y}-01-01','${y}-12-31'],'التقرير السنوي ${toAr(y)}',0)">PDF للسنة</button>
+ <div class="seg" style="margin-bottom:10px"><button onclick="yearSheet(${y-1})">${toAr(y-1)}</button><button class="on">${toAr(y)}</button><button onclick="yearSheet(${y+1})">${toAr(y+1)}</button></div>
  <div class="card" style="padding:4px 15px 8px">
   <div class="row"><div class="tx"><b>الدخل</b><small>${fmt(live.length)} شهور فيها حركات</small></div><div class="amt pos">${money(I)}</div></div>
   <div class="row"><div class="tx"><b>المصروف</b></div><div class="amt neg">${money(E)}</div></div>
@@ -2012,7 +2053,7 @@ function yearSheet(y){
   <div class="row"><div class="tx"><b>نسبة الادخار</b><small>${I?'من دخلك':'محتاج دخل مسجل'}</small></div><div class="amt ${save<0?'neg':'pos'}">${I?fmt(save)+'٪':'—'}</div></div>
   <div class="row"><div class="tx"><b>متوسط المصروف الشهري</b><small>${fmt(live.length)} شهور فيها بيانات</small></div><div class="amt">${money(Math.round(E/Math.max(1,live.length)))}</div></div>
  </div>
- ${PY.length?`<div class="sh"><h2>مقارنة بـ ${y-1}</h2></div>
+ ${PY.length?`<div class="sh"><h2>مقارنة بـ ${toAr(y-1)}</h2></div>
  <div class="card" style="padding:4px 15px 8px">
   <div class="row"><div class="tx"><b>الدخل</b><small>${money(PI)} السنة اللي فاتت</small></div><div class="amt ${I>=PI?'pos':'neg'}">${PI?((I-PI>=0?'+':'')+fmt(Math.round((I-PI)/PI*100))+'٪'):'—'}</div></div>
   <div class="row"><div class="tx"><b>المصروف</b><small>${money(PE)} السنة اللي فاتت</small></div><div class="amt ${E<=PE?'pos':'neg'}">${PE?((E-PE>=0?'+':'')+fmt(Math.round((E-PE)/PE*100))+'٪'):'—'}</div></div>
@@ -2030,7 +2071,7 @@ function yearSheet(y){
   top&&top.e?{i:'i-trend',t:`أكتر شهر صرفًا <b>${esc(top.n)}</b> بـ ${money(top.e)}.`}:null,
   best&&best.c?{i:'i-up',t:`أفضل شهر <b>${esc(best.n)}</b> بصافي ${money(best.i-best.e)}.`}:null,
   I?{i:'i-save',t:`سجلت <b>${money(I)}</b> دخل و<b>${money(E)}</b> مصروف — صافي ${money(I-E)}${save>=0?`، نسبة ادخار ${fmt(save)}٪`:''}.`}:null
- ].filter(Boolean).map(x=>`<div class="ins"><div class="ic">${ico(x.i)}</div><p>${x.t}</p></div>`).join('')||'<div class="empty">محتاج حركات أكتر</div>'}</div>`);
+ ].filter(Boolean).map(x=>`<div class="ins"><div class="ic">${ico(x.i)}</div><p>${x.t}</p></div>`).join('')||'<div class="empty">محتاج حركات أكتر</div>'}</div>`,{ys:y});
 }
 /* ---------- recurring price drift ---------- */
 function recLast(x){const L=S.records.filter(r=>r.src&&r.src.k==='rec'&&r.src.id===x.id).sort((a,b)=>String(a.date).localeCompare(String(b.date)));return L.length?L[L.length-1]:null}
@@ -2136,7 +2177,7 @@ function csvIn(f){const r=new FileReader();r.onload=()=>{try{csvImport(String(r.
  applyTheme(themeGet());migrate();runRec();
  const m=$('#month');const now=new Date();
  for(let i=-1;i<18;i++){const d=new Date(now.getFullYear(),now.getMonth()-i,1),k=mk(d);const o=document.createElement('option');o.value=k;o.textContent=mlab(k);m.append(o)}
- sel=keyOf(today());render();
+ sel=keyOf(today());navBoot();render();
  if(S.pin)lockNow();
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&S.pin)lockNow()});
  navigator.storage&&navigator.storage.persist&&navigator.storage.persist().catch(()=>{});
