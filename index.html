@@ -5,7 +5,7 @@
 <script type="text/javascript">try{var _t=localStorage.getItem('mizany_theme');if(_t==='dark-a'||_t==='dark-b')_t='dark';document.documentElement.dataset.theme=(_t==='light'||_t==='dark')?_t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){document.documentElement.dataset.theme='light'}</script>
 <style>
 :root{color-scheme:light;--bg:#F2F5F1;--surface:#fff;--surface2:#EBF1EC;--ink:#0C1F19;--ink2:#5A6C64;--ink3:#94A59D;--line:#E5ECE7;
- --brand:#0F5C45;--brand2:#17805E;--gold:#D9A441;--danger:#C4484B;--ok:#1B8A5F;--warnbg:#FBF1E1;--warnink:#A8721C;
+ --brand:#0F5C45;--brand2:#17805E;--gold:#D9A441;--danger:#C4484B;--ok:#1B8A5F;--warnbg:#FBF1E1;--warnink:#A8721C;--avail:#3E86A8;
  --sh:0 1px 2px rgba(12,31,25,.04),0 10px 30px -18px rgba(12,31,25,.30);--sh-sm:0 1px 3px rgba(12,31,25,.13);
  --sh-cta:0 14px 28px -16px rgba(10,56,42,.95);
  --raise:linear-gradient(150deg,#17805E,#0B4030);--on-raise:#fff;--on-brand:#fff;--on-danger:#fff;
@@ -16,7 +16,7 @@
  --backdrop:rgba(8,24,19,.42);--pill-on-bg:#0C1F19;--pill-on-ink:#F2F5F1}
 /* dark — neutral charcoal with life */
 html[data-theme="dark"]{color-scheme:dark;--bg:#0E1416;--surface:#172023;--surface2:#212C2F;--ink:#F4F8F6;--ink2:#9FADAB;--ink3:#7C8B89;--line:#263033;
- --brand:#2ED3A0;--brand2:#4BE3B4;--gold:#F2B84B;--danger:#FF7A72;--ok:#2ED3A0;--teal:#3EC9DD;--violet:#A98BF5;
+ --brand:#2ED3A0;--brand2:#4BE3B4;--gold:#F2B84B;--danger:#FF7A72;--ok:#2ED3A0;--teal:#3EC9DD;--violet:#A98BF5;--avail:#4FA9D6;
  --warnbg:#2E2618;--warnink:#F3CE86;
  --sh:0 1px 2px rgba(0,0,0,.5),0 16px 32px -24px rgba(0,0,0,.9);--sh-sm:0 1px 3px rgba(0,0,0,.5);
  --sh-cta:0 16px 30px -16px rgba(0,0,0,.95);
@@ -433,8 +433,9 @@ nav .it{font-size:11.5px;gap:4px;padding-top:6px}
 .stack{height:9px;border-radius:99px;background:var(--surface2);margin-top:13px;overflow:hidden;display:flex;gap:2px}
 .stack i{display:block;height:100%}
 .stack i.s{background:var(--brand)}
+.stack i.s.over{background:var(--danger)}
 .stack i.c{background:color-mix(in srgb,var(--gold) 85%,transparent)}
-.stack i.f{background:color-mix(in srgb,var(--ink3) 45%,transparent)}
+.stack i.f{background:var(--avail)}
 .budk{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--ink3);margin-top:9px}
 .budk span{display:flex;align-items:center;gap:5px}
 .budk i{width:8px;height:8px;border-radius:3px;display:block;flex:none}
@@ -446,6 +447,19 @@ nav .it{font-size:11.5px;gap:4px;padding-top:6px}
 .budg b{display:block;font-size:15px;font-weight:700;margin-top:2px;letter-spacing:-.4px}
 .budday{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:11px;padding:9px 12px;border-radius:13px;background:color-mix(in srgb,var(--brand) 9%,transparent);font-size:12px;color:var(--ink2)}
 .budday b{color:var(--ink);font-weight:700;font-size:15px}
+.psum .pcyc{display:flex;align-items:center;gap:7px;margin-top:9px;font-size:12.5px;color:var(--ink2);font-weight:600}
+.psum .pcyc svg{width:14px;height:14px;opacity:.7;flex:none}
+.psum .pcyc b{color:var(--ink);font-weight:700}
+.psum .pcyc .dot{opacity:.5}
+.psum .pcarry{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 7px;margin-top:9px;padding:7px 10px;border-radius:11px;background:var(--surface2);font-size:12px;color:var(--ink2);line-height:1.55}
+.psum .pcarry b{font-weight:700;color:var(--ink);font-size:12.5px}
+.limrow{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink2);padding:9px 12px;border-radius:12px;background:var(--surface2);margin-bottom:8px}
+.limrow svg{width:15px;height:15px;flex:none;opacity:.8}
+.limrow b{font-weight:700;color:var(--ink)}
+.limrow.over{background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger)}
+.limrow.over b{color:var(--danger)}
+.limrow.under{background:var(--warnbg);color:var(--warnink)}
+.limrow.under b{color:var(--warnink)}
 .spark{display:flex;align-items:flex-end;gap:3px;height:58px;margin:12px 0 2px;position:relative}
 .spark b{flex:1;border-radius:3px 3px 2px 2px;background:color-mix(in srgb,var(--brand) 30%,transparent);min-height:4px}
 .spark b.z{background:color-mix(in srgb,var(--ink3) 16%,transparent)}
@@ -625,17 +639,12 @@ function salaryRecs(){return S.records.filter(r=>r.type==='income'&&r.category==
 function payDay(){
  if(S.cyc===0)return 0;
  if(S.payDay)return Math.min(31,Math.max(1,+S.payDay));
- const r=salaryRecs();if(!r.length)return 0;
- const days=r.slice(-3).map(x=>+x.date.slice(8)).sort((a,b)=>a-b);
- return days[Math.floor(days.length/2)]||0;
+ return 25;
 }
 function salaryIn(K){const r=salaryRecs().find(x=>x.date.slice(0,7)===K);return r?r.date:''}
 function cycleStart(K){
  if(S.cyc===0)return K+'-01';
- const pd=payDay(),sal=salaryIn(K);
- if(!pd)return sal||(K+'-01');
- if(sal&&Math.abs(+sal.slice(8)-pd)<=5)return sal;
- return K+'-'+pad(clampDay(K,pd));
+ return K+'-'+pad(clampDay(K,payDay()||25));
 }
 function rng(K){
  if(RC[K])return RC[K];
@@ -659,7 +668,7 @@ const toLat=v=>String(v??'').replace(/[٠-٩]/g,c=>ARD.indexOf(c)).replace(/[۰-
 const toAr=v=>String(v??'').replace(/[0-9]/g,c=>ARD[+c]);
 const numOf=el=>{if(!el)return 0;const t=toLat(el.value).replace(/[^0-9.]/g,'');const n=parseFloat(t);return isFinite(n)?n:0};
 const nv=id=>numOf($('#'+id));
-const fmt=n=>Number(n||0).toLocaleString('ar-EG',{maximumFractionDigits:2}).replace(/\u066C/g,',').replace(/\u066B/g,'.');
+const fmt=n=>Number(n||0).toLocaleString('ar-EG',{maximumFractionDigits:2}).replace(/\u066C/g,',').replace(/\u066B/g,'.').replace(/\u061C/g,'').replace(/^-/,'−');
 const money=n=>fmt(n)+' '+S.cur;
 const sign=n=>n<0?'neg':'';
 /* ---------- compute ---------- */
@@ -734,7 +743,7 @@ const navHTML=()=>[['home','الرئيسية','i-home'],['tx','الحركات','
  :`<button class="plus" onclick="txForm()" aria-label="حركة جديدة">${ico('i-plus')}</button>`).join('');
 /* ---------- home ---------- */
 function home(){
- const L=ML(sel),g=rng(sel),inc=sum(L,'income'),ex=sum(L,'expense'),bud=S.budgets[sel]||0;
+ const L=ML(sel),g=rng(sel),inc=sum(L,'income'),ex=sum(L,'expense'),bud=budEff(sel);
  const u=upcoming(),cf=cinfo(sel),isCur=cf.cur;
  const av=availBal()-u.tot,rv=resvTot();
  const leftDays=Math.max(1,Math.round((new Date(g[1])-new Date(today()))/864e5)+1);
@@ -752,7 +761,7 @@ function home(){
  const days=[...new Set(L.map(r=>r.date))].sort((a,b)=>b.localeCompare(a)).slice(0,2);
  return `
  <div class="hero">
-  <div class="lab">${ico('i-info')} ${isCur?(rv?'المتاح للصرف بعد الالتزامات والمحجوز':'المتاح للصرف بعد الالتزامات'):'المتاح للصرف النهارده'}</div>
+  <div class="lab">${ico('i-info')} ${isCur?(rv?'الكاش المتاح بعد الالتزامات والمحجوز':'الكاش المتاح بعد الالتزامات'):'الكاش المتاح النهارده'}</div>
   <div class="big">${fmt(av)} <span>${esc(S.cur)}</span></div>
   <div class="split">
    <div><small>الدخل</small><b>${fmt(inc)}</b></div>
@@ -1032,7 +1041,7 @@ function stats(){
   const be=x.e>0?`<rect x="${i*50+36}" y="${92-b}" width="10" height="${b}" rx="5" style="fill:var(--gold)"/>`:'';
   return bi+be+`<text x="${i*50+26}" y="112" font-size="10.5" text-anchor="middle" style="fill:var(--ink3)" font-family="inherit">${x.label}</text>`}).join('');
  const pc=periodCompare();
- const cf=cinfo(sel),proj=tot/cf.el*cf.len,bud=S.budgets[sel]||0;
+ const cf=cinfo(sel),proj=tot/cf.el*cf.len,bud=budEff(sel);
  const ins=[];
  if(pc.cur<=0&&pc.prev>0)ins.push({i:'i-trend',t:`مفيش صرف صافي في الفترة دي — المرتجعات غطّت المصروف.`});
  else if(pc.prev>0){const dd=Math.round((pc.cur-pc.prev)/pc.prev*100);
@@ -1067,7 +1076,7 @@ function more(){
  const rows=(arr)=>arr.map(([ic,l,v,fn])=>`<button class="r" onclick="${fn}"><div class="ic">${ico(ic)}</div><div class="lbl">${l}</div>${v?`<div class="val">${v}</div>`:''}<div class="ch">${ico('i-chev')}</div></button>`).join('');
  return `<div class="sh" style="margin-top:4px"><h2 style="font-size:19px">المزيد</h2></div>
  <div class="gtitle">أدواتك</div><div class="grp">${rows([
-  ['i-chart','الميزانية',S.budgets[sel]?money(S.budgets[sel]):'مش محددة','go(\'bud\')'],
+  ['i-chart','الميزانية',budEff(sel)?money(budEff(sel)):'مش محددة','go(\'bud\')'],
   ['i-tag','الفئات',fmt(S.cats.length)+' فئة','catsSheet()'],
   ['i-bank','الحسابات والأرصدة',fmt(S.accts.length),'acctsSheet()'],
   ['i-target','الأهداف والخطط',(S.goals.length+S.plans.length)?fmt(S.goals.length+S.plans.length):'','pt=\'goals\';go(\'plan\')']])}</div>
@@ -1260,33 +1269,40 @@ function srcOf(r){return r&&r.src?(r.src.k==='rec'?S.rec.find(x=>x.id===r.src.id
 /* ---------- budgets / cats / accounts ---------- */
 function budgetSheet(){
  const _c=budCalc(sel);
- sheet('الميزانية',`<div class="lead">ميزانية ${mname()}${_c.flex?` — المرن المتاح للتوزيع ${money(_c.flex)}`:''}</div>
+ sheet('الميزانية',`<div class="lead">ميزانية الدورة ${fdShort(_c.ci.start)} – ${fdShort(_c.ci.end)}${_c.carry?` — ${money(_c.typed)} اللي حطيته ${_c.carry>0?'+':'−'} ${money(Math.abs(_c.carry))} مرحّل = ${money(_c.total)}`:_c.flex?` — المرن المتاح للتوزيع ${money(_c.flex)}`:''}</div>
  <div class="field">${ico('i-cur')}<input id="bt" type="text" inputmode="decimal" data-num placeholder="٠" value="${S.budgets[sel]||''}"></div>
+ <div class="flab">بداية الدورة</div>
+ <div class="field">${ico('i-cal')}<input id="cycd" type="text" inputmode="decimal" data-num placeholder="٢٥" value="${toAr(payDay()||25)}"><span style="font-size:11px;color:var(--ink3);white-space:nowrap">يوم من الشهر</span></div>
+ <div class="lead" style="font-size:11.5px;margin-top:-2px">الدورة من يوم ${fmt(payDay()||25)} من الشهر لحد اليوم اللي قبله في الشهر اللي بعده. غيّر الرقم هنا وكل حاجة في التطبيق تتبعيه.</div>
  <button class="sec" onclick="sugB()">اقترح من متوسط آخر ٣ شهور</button>
  <button class="sec" onclick="budDistribute()">وزّع المرن على الفئات<span class="v">${money(_c.flex)}</span></button>
- <button class="sec" onclick="rollB()">رحّل متبقي الشهر اللي فات</button>
+ <button class="sec" onclick="rollB()">رحّل متبقي الدورة اللي فاتت</button>
  <div class="flab">حد لكل فئة (بيتكرر كل شهر)</div>
  ${S.cats.map(c=>`<div class="field" style="margin-bottom:7px;justify-content:space-between">${ico(catIcon(c.n))}<span style="flex:1">${esc(c.n)}</span><input type="text" inputmode="decimal" data-num class="cbi" data-c="${esc(c.n)}" value="${cbOf(sel,c.n)||''}" style="text-align:end;max-width:110px"></div>`).join('')}
  <div class="cta"><button onclick="saveB()">حفظ</button></div>`);
 }
 function saveB(){S.budgets[sel]=nv('bt')||0;
+ const cd=Math.min(31,Math.max(1,Math.round(nv('cycd'))||25));
+ if(cd!==(+S.payDay||25))S.payDay=cd;
  $$('.cbi').forEach(i=>{const v=numOf(i),inh=+(S.cb[i.dataset.c]||0);
   if(v!==inh)cbSet(sel,i.dataset.c,v);
   else if(S.cbM&&S.cbM[sel])delete S.cbM[sel][i.dataset.c]});
  save();closeS();render()}
 function sugB(){const v=[1,2,3].reduce((a,i)=>a+sum(ML(mshift(sel,-i)),'expense'),0)/3;$('#bt').value=toAr(Math.round(v/50)*50);toast('متوسط صرفك '+money(v))}
-function rollB(){const k=prevK(sel),b=S.budgets[k]||0;if(!b)return toast('مفيش ميزانية للشهر اللي فات');
- if((S.rolled||[]).includes(sel))return toast('رحّلت متبقي الشهر اللي فات خلاص للشهر ده');
+function rollB(){const k=prevK(sel),b=S.budgets[k]||0;if(!b)return toast('مفيش ميزانية للدورة اللي فاتت');
+ if((S.rolled||[]).includes(sel))return toast('رحّلت متبقي الدورة اللي فاتت خلاص للدورة دي');
  const l=Math.round(b-sum(ML(k),'expense'));
  const before=JSON.stringify(S);
- S.rolled=[...(S.rolled||[]),sel];S.budgets[sel]=Math.max(0,(S.budgets[sel]||0)+l);save();closeS();render();
- toast('المتبقي من الشهر اللي فات: '+money(l),()=>{S=JSON.parse(before);save();render();toast('اتلغى')})}
+ S.rolled=[...(S.rolled||[]),sel];S.carry=S.carry||{};S.carry[sel]=l;save();closeS();render();
+ toast(l>=0?('متبقي الدورة اللي فاتت '+money(l)+' — اتضاف كسطر لوحده، وميزانيتك زي ما هي'):('الدورة اللي فاتت خلصت بزيادة '+money(-l)+' — اتسجلت كسطر لوحده، وميزانيتك زي ما هي'),()=>{S=JSON.parse(before);save();render();toast('اتلغى')})}
+const budEff=K=>Math.max(0,(+(S.budgets[K]||0))+(+(((S.carry||{})[K])||0)));
 /* ---------- budget engine ---------- */
 const BCOMMIT={'أقساط':1,'جمعية':1,'ديون':1};
 function budCalc(K){
  K=K||sel;
  const ci=cinfo(K),isCur=ci.cur,L=ML(K);
- const total=+(S.budgets[K]||0);
+ const typed=+(S.budgets[K]||0),carry=+(((S.carry||{})[K])||0);
+ const total=typed+carry;
  const spent=Math.max(0,sum(L,'expense'));
  const bills=L.filter(r=>!r.x&&r.type==='expense'&&r.src&&(r.src.k==='inst'||r.src.k==='rec')).reduce((a,r)=>a+ +r.amount,0);
  const up=isCur?upcoming(K):{items:[],tot:0};
@@ -1303,19 +1319,23 @@ function budCalc(K){
   .filter(x=>x.limit>0||x.spent>0)
   .map(x=>Object.assign(x,{left:x.limit-x.spent,pct:x.limit>0?x.spent/x.limit*100:0}))
   .sort((a,b)=>b.pct-a.pct||b.spent-a.spent);
- const pct=total?Math.min(100,spent/total*100):0;
+ const pct=total>0?Math.min(100,spent/total*100):(spent>0?100:0);
  const spendDays=new Set(L.filter(r=>!r.x&&r.type==='expense'&&+r.amount>0).map(r=>r.date)).size;
  const canPace=isCur&&el>=5&&spendDays>=3;
- return {K,total,spent,bills,committed,flex,flexSpent,left,spare,perDay,avgDay,targetDay,projTotal,runway,cats,pct,up,ci,isCur,days,el,leftDays,canPace,spendDays};
+ return {K,total,typed,carry,spent,bills,committed,flex,flexSpent,left,spare,perDay,avgDay,targetDay,projTotal,runway,cats,pct,up,ci,isCur,days,el,leftDays,canPace,spendDays,
+  limSum:cats.reduce((a,x)=>a+x.limit,0)};
 }
 function budWarns(K){
  const c=budCalc(K),w=[];
  if(!c.total)return w;
  const canProject=c.canPace;
- if(c.spent>c.total)w.push({k:'d',i:'i-bell',t:`عديت ميزانية الشهر بـ <b>${money(c.spent-c.total)}</b>.`});
+ if(c.spare<0)w.push({k:'d',i:'i-bell',t:`الشهر متجاوز التزاماته بـ <b>${money(-c.spare)}</b> — الميزانية ${money(c.total)}، اتصرف ${money(c.spent)}، ولسه عليك ${money(c.up.tot)}.`});
+ else if(c.spent>c.total)w.push({k:'d',i:'i-bell',t:`عديت ميزانية الشهر بـ <b>${money(c.spent-c.total)}</b>.`});
  else if(canProject&&c.projTotal>c.total)w.push({k:'d',i:'i-trend',t:`على المعدل ده هتوصل <b>${money(c.projTotal)}</b> آخر الشهر، يعني هتعدي بـ <b>${money(c.projTotal-c.total)}</b>.`});
  if(c.canPace&&isFinite(c.runway)&&c.runway>=0&&c.runway<c.leftDays)
   w.push({k:'w',i:'i-clock',t:`المرن هيكفي <b>${fmt(Math.max(0,Math.floor(c.runway)))}</b> يوم كمان، قبل آخر الشهر بـ <b>${fmt(Math.max(1,Math.ceil(c.leftDays-c.runway)))}</b> يوم.`});
+ const limOver=c.limSum-c.flex;
+ if(limOver>0&&c.flex>0)w.push({k:'w',i:'i-tag',t:`حدود الفئات <b>${money(c.limSum)}</b> من <b>${money(c.flex)}</b> المرن — زيادة <b>${money(limOver)}</b> مش متغطية.`});
  c.cats.filter(x=>x.limit>0&&x.spent>=x.limit*.85).slice(0,2).forEach(x=>{
   w.push({k:x.spent>x.limit?'d':'w',i:'i-tag',t:x.spent>x.limit
    ?`<b>${esc(x.n)}</b> عدت حدها بـ <b>${money(x.spent-x.limit)}</b>.`
@@ -1339,19 +1359,36 @@ function budSpark(c){
  const y=Math.max(3,Math.min(97,Math.round(ref/mx*100)));
  return {bars,y};
 }
+const BMIN=50;
 function budDist(K){
  K=K||sel;
- const c=budCalc(K),flex=Math.max(0,c.flex);
+ const c=budCalc(K),flex=Math.max(0,Math.round(c.flex));
  const names=S.cats.map(x=>x.n).filter(n=>!BCOMMIT[n]);
  if(!flex||!names.length)return {total:0,map:[]};
  const hist={};let tot=0;
  for(let i=1;i<=3;i++)catTot(ML(mshift(K,-i))).forEach(([n,v])=>{if(BCOMMIT[n])return;hist[n]=(hist[n]||0)+v;tot+=v});
- const map=names.map(n=>({n,v:Math.round((tot?(hist[n]||0)/tot:1/names.length)*flex/10)*10}));
- map.forEach(x=>{if(x.v<25)x.v=0});
- let sum=map.reduce((a,x)=>a+x.v,0),d=flex-sum;
- map.sort((a,b)=>b.v-a.v);
- if(map[0])map[0].v=Math.max(0,map[0].v+d);
- return {total:flex,map:map.filter(x=>x.v>0).sort((a,b)=>b.v-a.v)};
+ const w=n=>tot?Math.max(0,(hist[n]||0)/tot):1/names.length;
+ let act=names.filter(n=>w(n)*flex>=BMIN).sort((a,b)=>w(b)-w(a));
+ const cap=Math.floor(flex/BMIN);
+ if(!act.length)act=[names.slice().sort((a,b)=>w(b)-w(a))[0]];
+ if(act.length>cap)act=act.slice(0,Math.max(1,cap));
+ const W=act.reduce((a,n)=>a+w(n),0)||act.length;
+ const units=Math.floor(flex/10);
+ const ideal=act.map(n=>({n,x:w(n)/W*units}));
+ const u=ideal.map(o=>({n:o.n,v:Math.floor(o.x)}));
+ let rem=units-u.reduce((a,x)=>a+x.v,0);
+ const ord=ideal.map((o,i)=>({i,f:o.x-Math.floor(o.x)})).sort((a,b)=>b.f-a.f);
+ for(let i=0;i<rem&&ord.length;i++)u[ord[i%ord.length].i].v++;
+ u.forEach(x=>{if(x.v*10<BMIN)x.v=0});
+ const live=u.filter(x=>x.v>0);
+ let diff=units-live.reduce((a,x)=>a+x.v,0);
+ for(let i=0;diff!==0&&live.length&&i<live.length*400;i++){
+  const t=live[i%live.length];
+  if(diff>0){t.v++;diff--}else if(t.v*10>BMIN){t.v--;diff++}
+ }
+ const map=u.filter(x=>x.v>0).map(x=>({n:x.n,v:x.v*10})).sort((a,b)=>b.v-a.v);
+ if(map.length)map[0].v+=flex-map.reduce((a,x)=>a+x.v,0);
+ return {total:flex,map};
 }
 function budDistribute(){
  const c=budCalc(sel);
@@ -1405,7 +1442,7 @@ function budStart(c){
 }
 function budPage(){
  const c=budCalc(sel);
- if(!c.total)return budStart(c);
+ if(!c.typed)return budStart(c);
  const w=budWarns(sel),sp=budSpark(c);
  const pS=c.total?Math.min(100,c.spent/c.total*100):0;
  const pC=c.total?Math.min(100-pS,c.up.tot/c.total*100):0;
@@ -1417,16 +1454,18 @@ function budPage(){
  const vSub=dayRef>0?(c.canPace?`بتصرف ${money(Math.round(c.avgDay))} في اليوم، وليك ${money(dayRef)}${onPlan?'':'، أسرع بـ '+fmt(Math.abs(diff))+'٪'}.`:`بتصرف ${money(Math.round(c.avgDay))} في اليوم، وليك ${money(dayRef)} لحد ${fdShort(c.ci.end)}.`):`مفيش مبلغ متاح للصرف بعد الالتزامات.`;
  return `<div class="sh" style="margin-top:4px"><h2 style="font-size:19px">الميزانية</h2></div>
  <div class="psum">
-  <div class="k">${ico('i-chart')} فاضل ليك تصرفه</div>
+  <div class="k">${ico('i-chart')} من ميزانية الشهر — فاضل تصرفه</div>
   <div class="v ${c.spare<0?'neg':''}">${fmt(Math.round(c.spare))}<span>${esc(S.cur)}</span></div>
-  <div class="psub">من ${money(c.total)}، صرفت ${money(c.spent)}، ${fmt(Math.round(c.pct))}٪${c.isCur?'، <b>باقي '+fmt(c.leftDays)+' يوم</b>':''}</div>
-  <div class="stack"><i class="s" style="width:${pS}%"></i>${pC>0?`<i class="c" style="width:${pC}%"></i>`:''}<i class="f" style="width:${pF}%"></i></div>
+  <div class="psub">${c.total>0?`من ${money(c.total)}، صرفت ${money(c.spent)}، ${fmt(Math.round(c.pct))}٪`:`ميزانية الدورة اتغطّت — زيادة الدورة اللي فاتت ${money(-c.total)}`}</div>
+  ${c.carry?`<div class="pcarry"><span><b>${fmt(c.typed)}</b> اللي حطيته</span><span>${c.carry>0?'+':'−'} <b>${fmt(Math.abs(c.carry))}</b> مرحّل من الدورة اللي فاتت</span><span>= <b>${fmt(c.total)}</b> للدورة دي</span></div>`:''}
+  <div class="pcyc">${ico('i-cal')}<span>${fdShort(c.ci.start)} – ${fdShort(c.ci.end)}</span>${c.isCur?`<span class="dot">·</span><span>باقي <b>${fmt(c.leftDays)}</b> يوم</span>`:''}</div>
+  <div class="budday"><span>ليك في اليوم</span><span><b class="${dayRef>0?'':'neg'}">${fmt(dayRef)}</b> ${esc(S.cur)} على ${fmt(c.leftDays)} يوم</span></div>
+  <div class="stack"><i class="s ${c.spent>c.total?'over':''}" style="width:${pS}%"></i>${pC>0?`<i class="c" style="width:${pC}%"></i>`:''}<i class="f" style="width:${pF}%"></i></div>
   <div class="budg">
    <div><small><i style="background:var(--brand)"></i>اتصرف</small><b>${fmt(c.spent)}</b></div>
    <div><small><i style="background:var(--gold)"></i>ملتزم</small><b>${fmt(c.up.tot)}</b></div>
-   <div><small><i style="background:color-mix(in srgb,var(--ink3) 45%,transparent)"></i>متاح</small><b>${fmt(Math.max(0,Math.round(c.spare)))}</b></div>
+   <div><small><i style="background:var(--avail)"></i>${c.spare<0?'ناقص':'متاح'}</small><b class="${c.spare<0?'neg':''}">${c.spare<0?'−':''}${fmt(Math.abs(Math.round(c.spare)))}</b></div>
   </div>
-  <div class="budday"><span>ليك في اليوم</span><span><b class="${dayRef>0?'':'neg'}">${fmt(dayRef)}</b> ${esc(S.cur)} على ${fmt(c.leftDays)} يوم باقية</span></div>
  </div>
  ${w.length?w.map(x=>`<div class="wcard ${x.k}">${ico(x.i)}<div>${x.t}</div></div>`).join(''):''}
  ${c.isCur?`<div class="sh"><h2>إيقاع الصرف</h2><a onclick="go('stats')">التقارير</a></div>
@@ -1453,9 +1492,10 @@ function budPage(){
    </button>`}).join(''):`<div class="empty">${ico('i-tag')}<div>مفيش فئات بحدود لسه<br><a onclick="budgetSheet()">حدد حدود الفئات</a></div></div>`}
  </div>
  <div class="sh"><h2>أدوات</h2></div>
+ ${c.flex>0?`<div class="limrow ${c.limSum>c.flex?'over':c.limSum<c.flex?'under':''}">${ico('i-tag')}<span>حدود الفئات <b>${fmt(c.limSum)}</b> من <b>${fmt(c.flex)}</b>${c.limSum>c.flex?' — زيادة '+money(c.limSum-c.flex):c.limSum<c.flex?' — فاضل '+money(c.flex-c.limSum)+' مش موزّع':' — مظبوطة'}</span></div>`:`<div class="limrow over">${ico('i-tag')}<span>مفيش مرن يتوزع — الالتزامات واخدة الميزانية كلها</span></div>`}
  <button class="sec" onclick="budDistribute()">وزّع المرن على الفئات<span class="v">${money(c.flex)}</span></button>
  <button class="sec" onclick="budgetSheet()">تعديل الميزانية والحدود<span class="v">${money(c.total)}</span></button>
- ${S.budgets[prevK(sel)]?`<button class="sec" onclick="rollB()">رحّل متبقي الشهر اللي فات<span class="v">${money(S.budgets[prevK(sel)])}</span></button>`:''}`;
+ ${S.budgets[prevK(sel)]?`<button class="sec" onclick="rollB()">رحّل متبقي الدورة اللي فاتت<span class="v">${money(S.budgets[prevK(sel)])}</span></button>`:''}`;
 }
 function catsSheet(){
  sheet('الفئات',`<div class="lead">الفئات بتتطبق على الحركات الجديدة. الحركات القديمة بتحتفظ بفئتها.</div>
@@ -1774,7 +1814,7 @@ function setSheet(){
  <button class="delbtn" onclick="if(confirm('حذف كل البيانات نهائيًا؟')&&confirm('متأكد فعلاً؟ مفيش رجوع.')){localStorage.removeItem(K);location.reload()}">حذف كل البيانات</button>`);
 }
 function curSheet(){sheet('رمز العملة',`<div class="field">${ico('i-cur')}<input id="curi" value="${esc(S.cur)}" placeholder="ج.م"></div><div class="cta"><button onclick="S.cur=($('#curi').value||'ج.م');save();closeS();render()">حفظ</button></div>`)}
-function cycSheet(){sheet('بداية الشهر المالي',`<div class="lead">لو مفعّل، الشهر عندك بيبدأ من يوم المرتب مش من أول الشهر الميلادي. بياخد اليوم من آخر مرتبات سجلتها${payDay()?' (دلوقتي يوم '+fmt(payDay())+')':''}.</div>
+function cycSheet(){sheet('بداية الشهر المالي',`<div class="lead">لو مفعّل، الدورة عندك بتبدأ من يوم تحدده انت، غالبًا يوم المرتب. اليوم محفوظ في إعداد الميزانية${payDay()?' (دلوقتي يوم '+fmt(payDay())+')':''}.</div>
  <label class="ck"><input type="checkbox" ${S.cyc===0?'':'checked'} onchange="S.cyc=this.checked?1:0;RC={};save();closeS();render()"> الشهر المالي يبدأ من يوم المرتب</label>
  ${S.cyc===0?'':`<div class="flab">يوم بداية الشهر المالي</div><div class="field">${ico('i-cal')}<input id="pd" type="text" inputmode="decimal" data-num placeholder="${toAr(payDay()||25)}" value="${S.payDay||''}"><span style="font-size:11px;color:var(--ink3);white-space:nowrap">${payDay()?('دلوقتي: '+fmt(payDay())):''}</span></div><button class="sec" onclick="S.payDay=Math.min(31,Math.max(1,nv('pd')||payDay()||25));RC={};save();closeS();render();toast('اتحفظ يوم '+fmt(payDay()))">احفظ اليوم</button>`}
  <div class="lead" style="margin-top:10px">${S.cyc===0?'الشهر الميلادي: من أول الشهر لآخره.':'من يوم المرتب لحد اليوم اللي قبله في الشهر اللي بعده.'}</div>`)}
@@ -1794,7 +1834,7 @@ function lockSheet(){sheet('قفل الخصوصية',`<div class="lead">ده ق�
 /* ---------- share ---------- */
 function shareRep(){
  const L=ML(sel),I=sum(L,'income'),E=sum(L,'expense'),o=S.debts.filter(d=>!d.paid);
- const t=`📊 ميزانيتي — ${mname()}${rl()?' ('+rl()+')':''}\nالدخل: ${money(I)}\nالمصروف: ${money(E)}\nالصافي: ${money(I-E)}\n`+(S.budgets[sel]?`الميزانية: ${money(E)} / ${money(S.budgets[sel])}\n`:'')+'\nأكبر البنود:\n'+catTot(L).slice(0,5).map(([n,v])=>`• ${n}: ${money(v)}`).join('\n')+(o.length?`\n\nديون: ليا ${money(o.filter(d=>d.dir==='لي').reduce((a,d)=>a+rem(d),0))} • عليا ${money(o.filter(d=>d.dir==='عليا').reduce((a,d)=>a+rem(d),0))}`:'');
+ const t=`📊 ميزانيتي — ${mname()}${rl()?' ('+rl()+')':''}\nالدخل: ${money(I)}\nالمصروف: ${money(E)}\nالصافي: ${money(I-E)}\n`+(budEff(sel)?`الميزانية: ${money(E)} / ${money(budEff(sel))}\n`:'')+'\nأكبر البنود:\n'+catTot(L).slice(0,5).map(([n,v])=>`• ${n}: ${money(v)}`).join('\n')+(o.length?`\n\nديون: ليا ${money(o.filter(d=>d.dir==='لي').reduce((a,d)=>a+rem(d),0))} • عليا ${money(o.filter(d=>d.dir==='عليا').reduce((a,d)=>a+rem(d),0))}`:'');
  if(navigator.share)navigator.share({text:t}).catch(()=>{});
  else if(navigator.clipboard)navigator.clipboard.writeText(t).then(()=>toast('اتنسخ التقرير')).catch(()=>toast('مش قادر أنسخ'));
 }
@@ -1802,7 +1842,7 @@ function shareRep(){
 const RCSS=`<style>.p{width:794px;height:1123px;box-sizing:border-box;padding:36px 40px;font-family:'Noto Naskh Arabic','Segoe UI',Tahoma,Arial,sans-serif;direction:rtl;background:#fff;color:#0C1F19;position:relative;overflow:hidden}.hb{background:#0F5C45;color:#fff;border-radius:14px;padding:16px 20px;margin-bottom:16px}.hb h1{margin:0;font-size:25px}.hb div{font-size:12px;opacity:.85;margin-top:4px}.k{display:flex;gap:8px;margin-bottom:12px}.k div{flex:1;background:#F2F5F1;border-radius:12px;padding:10px}.k small{color:#5A6C64;font-size:10px;display:block}.k b{font-size:14px}.p h2{font-size:15px;margin:14px 0 6px;color:#0F5C45}table{width:100%;border-collapse:collapse;font-size:11.5px}td,th{padding:6px 8px;border-bottom:1px solid #E5ECE7;text-align:right}th{background:#F2F5F1;font-size:10.5px;color:#5A6C64}.bar{height:8px;background:#EBF1EC;border-radius:6px;width:110px}.bar i{display:block;height:8px;border-radius:6px;background:#0F5C45}.f{position:absolute;bottom:18px;left:0;right:0;text-align:center;font-size:9.5px;color:#94A59D}</style>`;
 const tbl=(h,rows)=>`<table><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr>${rows.map(r=>`<tr>${r.map(c=>`<td>${c}</td>`).join('')}</tr>`).join('')}</table>`;
 function repPages(g,title,bud){
- const L=S.records.filter(r=>r.date>=g[0]&&r.date<=g[1]),I=sum(L,'income'),E=sum(L,'expense'),days=Math.round((new Date(g[1])-new Date(g[0]))/864e5)+1,ct=catTot(L),mx=ct[0]?ct[0][1]:1,inc={},B=bud?S.budgets[sel]||0:0;
+ const L=S.records.filter(r=>r.date>=g[0]&&r.date<=g[1]),I=sum(L,'income'),E=sum(L,'expense'),days=Math.round((new Date(g[1])-new Date(g[0]))/864e5)+1,ct=catTot(L),mx=ct[0]?ct[0][1]:1,inc={},B=bud?budEff(sel):0;
  L.filter(x=>x.type==='income'&&!x.x).forEach(x=>inc[x.category]=(inc[x.category]||0)+ +x.amount);
  const hd=`<div class="hb"><h1>✦ ${esc(title)}</h1><div>${fdLong(g[0])} ← ${fdLong(g[1])} • أُنشئ في ${fdLong(today())}</div></div>`;
  let p1=hd+`<div class="k">${[['الدخل',I,'#0F5C45'],['المصروف',E,'#C4484B'],['الصافي',I-E,I-E<0?'#C4484B':'#0F5C45']].map(([l,v,c])=>`<div><small>${l}</small><b style="color:${c}">${money(v)}</b></div>`).join('')}<div><small>نسبة الادخار</small><b>${I?fmt(Math.round((I-E)/I*100))+'٪':'—'}</b></div><div><small>متوسط الصرف اليومي</small><b>${money(E/Math.max(1,Math.min(days,Math.round((new Date(g[1]>today()?today():g[1])-new Date(g[0]))/864e5)+1)))}</b></div></div>`;
