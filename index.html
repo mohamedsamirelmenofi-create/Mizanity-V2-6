@@ -1948,6 +1948,7 @@ async function snapSheet(){
 }
 function setSheet(){
  sheet('الإعدادات',`<div class="gtitle">النسخ والبيانات</div>
+ <div class="row" style="padding:2px 0 8px"><div class="tx"><b>حجم بياناتك</b><small>المتصفح بيسمح بحوالي ٥ ميجا. لو امتلت، مش هقبل حركة جديدة وهقولك — مش بمسح حاجة.</small></div><div class="amt">${storageInfo()}</div></div>
  <button class="sec" onclick="backupNow()">نسخة احتياطية (JSON)</button>
  <button class="sec" onclick="csvSheet()">تصدير / استيراد CSV</button>
  <button class="sec" onclick="snapSheet()">النسخ التلقائية</button>
