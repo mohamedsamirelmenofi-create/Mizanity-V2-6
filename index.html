@@ -2,7 +2,7 @@
 <link rel="manifest" href="manifest.json"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="ميزانيتي"><title>ميزانيتي</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script type="text/javascript">try{var _t=localStorage.getItem('mizany_theme');document.documentElement.dataset.theme=(_t==='light'||_t==='dark-a'||_t==='dark-b')?_t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark-a':'light')}catch(e){document.documentElement.dataset.theme='light'}</script>
+<script type="text/javascript">try{var _t=localStorage.getItem('mizany_theme');if(_t==='dark-a'||_t==='dark-b')_t='dark';document.documentElement.dataset.theme=(_t==='light'||_t==='dark')?_t:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light')}catch(e){document.documentElement.dataset.theme='light'}</script>
 <style>
 :root{color-scheme:light;--bg:#F2F5F1;--surface:#fff;--surface2:#EBF1EC;--ink:#0C1F19;--ink2:#5A6C64;--ink3:#94A59D;--line:#E5ECE7;
  --brand:#0F5C45;--brand2:#17805E;--gold:#D9A441;--danger:#C4484B;--ok:#1B8A5F;--warnbg:#FBF1E1;--warnink:#A8721C;
@@ -14,29 +14,42 @@
  --hero-net-pos:#8FE3B6;--hero-net-neg:#FFB4B4;
  --bar-grad:linear-gradient(90deg,#F2CB78,#E0AE4E);--bar-over:linear-gradient(90deg,#F09A9B,#D26567);
  --backdrop:rgba(8,24,19,.42);--pill-on-bg:#0C1F19;--pill-on-ink:#F2F5F1}
-/* dark A — deep green-black */
-html[data-theme="dark-a"]{color-scheme:dark;--bg:#0E1A15;--surface:#182622;--surface2:#213530;--ink:#F4F1E7;--ink2:#A9B8AE;--ink3:#7E8F86;--line:#26382F;
- --brand:#46C795;--brand2:#5FD3A5;--gold:#E9C067;--danger:#E88083;--ok:#4CCB9A;--warnbg:#2C2618;--warnink:#EBCB84;
- --sh:0 1px 2px rgba(0,0,0,.35),0 12px 32px -20px rgba(0,0,0,.85);--sh-sm:0 1px 3px rgba(0,0,0,.45);
- --sh-cta:0 14px 28px -16px rgba(0,0,0,.9);
- --raise:linear-gradient(150deg,#2C9A76,#12513B);--on-raise:#F4FFF9;--on-brand:#07130E;--on-danger:#2B0D0E;
- --hero-grad:linear-gradient(148deg,#1A6B50 0%,#124935 58%,#0D3728 100%);--hero-strong:#F7F5ED;--hero-mute:#AED4C4;--hero-mute2:#98C4B3;
- --hero-chip:rgba(255,255,255,.07);--hero-line:rgba(255,255,255,.1);--hero-track:rgba(255,255,255,.14);
- --hero-net-pos:#9BE8C0;--hero-net-neg:#FFB9B9;
- --bar-grad:linear-gradient(90deg,#F3CE7C,#DFAE4E);--bar-over:linear-gradient(90deg,#F0A0A1,#D46B6D);
- --backdrop:rgba(3,9,7,.66);--pill-on-bg:rgba(63,185,138,.17);--pill-on-ink:#7BDCB4}
-/* dark B — neutral charcoal */
-html[data-theme="dark-b"]{color-scheme:dark;--bg:#151617;--surface:#1F2122;--surface2:#2A2D2E;--ink:#F2F0EB;--ink2:#ACADA9;--ink3:#80827F;--line:#303334;
- --brand:#3ABE93;--brand2:#55CFA4;--gold:#E7BB62;--danger:#E67C7F;--ok:#44C594;--warnbg:#2C2719;--warnink:#E8CA82;
- --sh:0 1px 2px rgba(0,0,0,.4),0 12px 32px -20px rgba(0,0,0,.9);--sh-sm:0 1px 3px rgba(0,0,0,.5);
- --sh-cta:0 14px 28px -16px rgba(0,0,0,.95);
- --raise:linear-gradient(150deg,#2E9F80,#154A3B);--on-raise:#F5FFFB;--on-brand:#08120E;--on-danger:#2B0D0E;
- --hero-grad:linear-gradient(148deg,#175443 0%,#103A2D 58%,#0C2E24 100%);--hero-strong:#F5F3ED;--hero-mute:#A8C6B8;--hero-mute2:#93B6A7;
- --hero-chip:rgba(255,255,255,.07);--hero-line:rgba(255,255,255,.1);--hero-track:rgba(255,255,255,.14);
- --hero-net-pos:#96E4BC;--hero-net-neg:#FFB6B6;
- --bar-grad:linear-gradient(90deg,#F3CE7C,#DFAE4E);--bar-over:linear-gradient(90deg,#F0A0A1,#D46B6D);
- --backdrop:rgba(0,0,0,.62);--pill-on-bg:rgba(52,185,140,.17);--pill-on-ink:#79DCB2}
+/* dark — neutral charcoal with life */
+html[data-theme="dark"]{color-scheme:dark;--bg:#0E1416;--surface:#172023;--surface2:#212C2F;--ink:#F4F8F6;--ink2:#9FADAB;--ink3:#7C8B89;--line:#263033;
+ --brand:#2ED3A0;--brand2:#4BE3B4;--gold:#F2B84B;--danger:#FF7A72;--ok:#2ED3A0;--teal:#3EC9DD;--violet:#A98BF5;
+ --warnbg:#2E2618;--warnink:#F3CE86;
+ --sh:0 1px 2px rgba(0,0,0,.5),0 16px 32px -24px rgba(0,0,0,.9);--sh-sm:0 1px 3px rgba(0,0,0,.5);
+ --sh-cta:0 16px 30px -16px rgba(0,0,0,.95);
+ --raise:linear-gradient(150deg,#25B98C,#0E6A54);--on-raise:#04140F;--on-brand:#04140F;--on-danger:#2A0B08;
+ --hero-grad:linear-gradient(142deg,#0C755E 0%,#0A5F63 52%,#0B4A5E 100%);
+ --hero-glow:radial-gradient(circle at 30% 20%,rgba(126,255,220,.26),transparent 62%);
+ --hero-strong:#FBFFFD;--hero-mute:#DCF7EE;--hero-mute2:#D2F2E9;
+ --hero-chip:rgba(255,255,255,.11);--hero-line:rgba(255,255,255,.15);--hero-track:rgba(255,255,255,.19);
+ --hero-net-pos:#B9FFDF;--hero-net-neg:#FFC2BC;
+ --bar-grad:linear-gradient(90deg,#FFD479,#F2B84B);--bar-over:linear-gradient(90deg,#FFA09A,#F26D64);
+ --backdrop:rgba(4,10,12,.68);--pill-on-bg:rgba(46,211,160,.18);--pill-on-ink:#6DF0C4}
+/* depth: cards read as layered above the page */
+html[data-theme="dark"] .acc,html[data-theme="dark"] .tile,html[data-theme="dark"] .card,html[data-theme="dark"] .grp,html[data-theme="dark"] .tabs button,html[data-theme="dark"] .iconbtn,html[data-theme="dark"] .monthsel select,html[data-theme="dark"] .note{box-shadow:inset 0 1px 0 rgba(255,255,255,.09),0 1px 2px rgba(0,0,0,.55),0 18px 30px -26px rgba(0,0,0,.95)}
+html[data-theme="dark"] .panel{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 -18px 40px -24px rgba(0,0,0,.9)}
+html[data-theme="dark"] nav{box-shadow:0 -1px 0 rgba(255,255,255,.05)}
+/* tinted quick actions */
+html[data-theme="dark"] .tile .ic{background:color-mix(in srgb,var(--brand) 15%,transparent);color:var(--brand)}
+html[data-theme="dark"] .tabs button.on{background:color-mix(in srgb,var(--brand) 18%,transparent);color:var(--brand);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brand) 32%,transparent)}
+html[data-theme="dark"] .tile.t-inc .ic{background:color-mix(in srgb,var(--brand) 17%,transparent);color:var(--brand)}
+html[data-theme="dark"] .tile.t-tr .ic{background:color-mix(in srgb,var(--teal) 17%,transparent);color:var(--teal)}
+html[data-theme="dark"] .tile.t-rep .ic{background:color-mix(in srgb,var(--gold) 17%,transparent);color:var(--gold)}
+html[data-theme="dark"] .tile.dark .ic{background:var(--raise);color:var(--on-raise)}
+/* selected tab gets a soft pill */
+html[data-theme="dark"] nav .it.on .icw{background:color-mix(in srgb,var(--brand) 20%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--brand) 26%,transparent)}
+/* money type */
+html[data-theme="dark"] .hero .big{letter-spacing:-1.1px;text-shadow:0 0 26px rgba(190,255,235,.22)}
+html[data-theme="dark"] .hero .big span{letter-spacing:0;text-shadow:none}
+html[data-theme="dark"] .acc b,html[data-theme="dark"] .row .amt,html[data-theme="dark"] .totsum b{letter-spacing:-.3px}
 input::placeholder,textarea::placeholder{color:var(--ink3);opacity:1}
+@keyframes numIn{from{opacity:.5;transform:translateY(4px) scale(.982)}to{opacity:1;transform:none}}
+.hero .big.flash{animation:numIn .3s cubic-bezier(.2,.7,.3,1)}
+html.theme-anim,html.theme-anim body,html.theme-anim .card,html.theme-anim .acc,html.theme-anim .tile,html.theme-anim .grp,html.theme-anim .hero,html.theme-anim nav,html.theme-anim .panel,html.theme-anim .iconbtn,html.theme-anim .monthsel select,html.theme-anim .field,html.theme-anim .seg,html.theme-anim .tabs button{transition:background-color .24s ease,color .24s ease,border-color .24s ease,box-shadow .24s ease}
+@media(prefers-reduced-motion:reduce){.hero .big.flash{animation:none}html.theme-anim,html.theme-anim *{transition:none!important}}
 html[data-theme^="dark"] .acc,html[data-theme^="dark"] .tile,html[data-theme^="dark"] .card,html[data-theme^="dark"] .grp,html[data-theme^="dark"] .tabs button,html[data-theme^="dark"] .iconbtn,html[data-theme^="dark"] .monthsel select,html[data-theme^="dark"] .note{box-shadow:inset 0 0 0 1px rgba(255,255,255,.05),var(--sh)}
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -57,7 +70,7 @@ header{display:flex;align-items:center;justify-content:space-between;padding:16p
 .iconbtn{width:38px;height:38px;border-radius:999px;background:var(--surface);display:grid;place-items:center;box-shadow:var(--sh);border:0;color:var(--ink)}
 main{padding:6px 18px 8px}
 .hero{background:var(--hero-grad);color:var(--hero-strong);border-radius:26px;padding:17px 20px 15px;position:relative;overflow:hidden;box-shadow:0 20px 44px -26px rgba(10,56,42,.9)}
-.hero:after{content:"";position:absolute;width:240px;height:240px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.13),transparent 64%);top:-130px;left:-80px}
+.hero:after{content:"";position:absolute;width:240px;height:240px;border-radius:50%;background:var(--hero-glow,radial-gradient(circle,rgba(255,255,255,.13),transparent 64%));top:-130px;left:-80px}
 .hero .lab{font-size:12px;color:var(--hero-mute);display:flex;align-items:center;gap:5px}
 .hero .big{font-size:37px;font-weight:700;letter-spacing:-1.6px;margin:4px 0 0;display:flex;align-items:baseline;gap:6px;line-height:1.18}
 .hero .big span{font-size:14px;font-weight:600;color:var(--hero-mute2);letter-spacing:0}
@@ -363,14 +376,17 @@ nav .it{font-size:11px}
 <script>
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const K='mizany_v2',VER=3,SPK=K+'_premig',SNAP_N=8;
-const THK='mizany_theme',THD='mizany_theme_dark';
+const THK='mizany_theme';
 const isDark=()=>curTheme()!=='light';
-function themeGet(){try{const v=localStorage.getItem(THK);if(v==='light'||v==='dark-a'||v==='dark-b')return v}catch(e){}return matchMedia('(prefers-color-scheme: dark)').matches?(localStorage.getItem(THD)==='dark-b'?'dark-b':'dark-a'):'light'}
-function applyTheme(v){_darkTheme=v!=='light';document.documentElement.dataset.theme=v;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=v==='light'?'#F2F5F1':v==='dark-b'?'#121314':'#0B1310';const b=document.getElementById('thb');if(b)b.innerHTML=ico(v==='light'?'i-moon':'i-sun')}
-function setTheme(v){try{localStorage.setItem(THK,v);if(v!=='light')localStorage.setItem(THD,v)}catch(e){}applyTheme(v)}
-function toggleTheme(){const cur=curTheme();if(cur==='light'){let d='dark-a';try{d=localStorage.getItem(THD)||'dark-a'}catch(e){}setTheme(d==='dark-b'?'dark-b':'dark-a')}else setTheme('light')}
+function themeGet(){try{const v=localStorage.getItem(THK);if(v==='light'||v==='dark'||v==='dark-a'||v==='dark-b')return v==='light'?'light':'dark'}catch(e){}return matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}
+function applyTheme(v){_darkTheme=v!=='light';document.documentElement.dataset.theme=v;const m=document.querySelector('meta[name=theme-color]');if(m)m.content=v==='light'?'#F2F5F1':'#0E1416';const b=document.getElementById('thb');if(b)b.innerHTML=ico(v==='light'?'i-moon':'i-sun')}
+function setTheme(v){try{localStorage.setItem(THK,v)}catch(e){}
+ const h=document.documentElement;
+ if(matchMedia('(prefers-reduced-motion: no-preference)').matches){h.classList.add('theme-anim');clearTimeout(window._thT);window._thT=setTimeout(()=>h.classList.remove('theme-anim'),280)}
+ applyTheme(v)}
+function toggleTheme(){setTheme(curTheme()==='light'?'dark':'light')}
 const COL=['#0F5C45','#17805E','#D9A441','#7FA98F','#C4484B','#B9C6C0','#5B49A8','#A8721C','#3FA07C'];
-const COL_D=['#3FB98A','#59CB9C','#E6BC63','#8FC7AC','#E57C7F','#C9D6CF','#9184E3','#D9A64E','#2FA57C'];
+const COL_D=['#2ED3A0','#3EC9DD','#F2B84B','#FF7A72','#A98BF5','#7FD7FF','#F5A3C7','#C8E36B','#9FB3B0'];
 let _darkTheme=false;
 const curTheme=()=>{try{return document.documentElement.dataset.theme||'light'}catch(e){return 'light'}};
 const PAL=()=>_darkTheme?COL_D:COL;
@@ -496,12 +512,13 @@ function upcoming(K){
  return{items:o,tot:o.reduce((a,x)=>a+x.a,0)};
 }
 /* ---------- render ---------- */
-let sel=mk(new Date()),view='home',allM=false,pt='debts';
+let sel=mk(new Date()),view='home',allM=false,pt='debts',_lastHero='';
 function go(v){view=v;render();scrollTo({top:0,behavior:'instant'})}
 function setMonth(v){sel=v;RC={};render()}
 function render(){
  const m=$('#month');if(m){m.value=sel;if(![...m.options].some(o=>o.value===sel)){const o=document.createElement('option');o.value=sel;o.textContent=mlab(sel);m.append(o);m.value=sel}}
  $('#app').innerHTML=({home,tx,plan,stats,more})[view]();
+ if(view==='home'){const hb=$('.hero .big');if(hb){const hv=hb.textContent.trim();if(_lastHero&&hv!==_lastHero)hb.classList.add('flash');_lastHero=hv}}
  if(view==='tx')tl();
  $('#nav').innerHTML=navHTML();
  document.body.classList.toggle('locked',!!(S.pin&&locked));
@@ -546,9 +563,9 @@ function home(){
  <div class="sh"><h2>سجّل بسرعة</h2></div>
  <div class="tiles">
   <button class="tile dark" onclick="txForm({type:'expense'})"><div class="ic">${ico('i-plus')}</div><span>مصروف</span></button>
-  <button class="tile" onclick="txForm({type:'income'})"><div class="ic">${ico('i-up')}</div><span>دخل</span></button>
-  <button class="tile" onclick="txForm({type:'transfer'})"><div class="ic">${ico('i-swap')}</div><span>تحويل</span></button>
-  <button class="tile" onclick="repeatLast()"><div class="ic">${ico('i-repeat')}</div><span>كرر آخر</span></button>
+  <button class="tile t-inc" onclick="txForm({type:'income'})"><div class="ic">${ico('i-up')}</div><span>دخل</span></button>
+  <button class="tile t-tr" onclick="txForm({type:'transfer'})"><div class="ic">${ico('i-swap')}</div><span>تحويل</span></button>
+  <button class="tile t-rep" onclick="repeatLast()"><div class="ic">${ico('i-repeat')}</div><span>كرر آخر</span></button>
  </div>
  <div class="sh"><h2>التزامات قادمة</h2><a onclick="pt='debts';go('plan')">الكل</a></div>
  <div class="card">${u.items.length?u.items.slice(0,3).map(x=>`<div class="row" ${x.t!=null?`role="button" tabindex="0" onclick="paySheet(${x.t})"`:''}><div class="ic">${ico(x.i)}</div><div class="tx"><b>${esc(x.l)}</b><small>${x.d===today()?'النهارده':fdShort(x.d)}${x.t!=null?' · اضغط للسداد':''}</small></div><div class="amt">${fmt(x.a)}</div></div>`).join(''):`<div class="empty">${ico('i-target')}<div>مفيش التزامات قادمة في الدورة دي</div></div>`}</div>
@@ -1204,10 +1221,8 @@ function setSheet(){
  <button class="sec" onclick="backupNow()">نسخة احتياطية (JSON)</button>
  <button class="sec" onclick="csvSheet()">تصدير / استيراد CSV</button>
  <button class="sec" onclick="snapSheet()">النسخ التلقائية</button>
- <div class="field" style="margin-top:8px">${ico('i-restore')}<input type="file" accept=".json" onchange="imp(this)"></div>
+ <label class="field" style="margin-top:8px;cursor:pointer">${ico('i-restore')}<span style="flex:1;color:var(--ink2)">استعادة من ملف JSON</span><span class="mini">اختر ملف</span><input type="file" accept=".json" onchange="imp(this)" style="display:none"></label>
  ${localStorage.getItem(SPK)?`<button class="sec" onclick="dlPremig()">نسخة ما قبل التحديث</button><a style="display:block;text-align:center;margin:2px 0 6px" onclick="if(confirm('حذف النسخة القديمة نهائيًا؟')){localStorage.removeItem(SPK);setSheet();render()}">حذف النسخة القديمة</a>`:''}
- <div class="gtitle">المظهر</div>
- <div class="seg" style="margin-bottom:2px">${[['light','نهاري'],['dark-a','ليلي أخضر'],['dark-b','ليلي فحمي']].map(([v,l])=>`<button class="${curTheme()===v?'on':''}" onclick="setTheme('${v}');setSheet()">${l}</button>`).join('')}</div>
  <div class="gtitle">التخصيص</div>
  <button class="sec" onclick="budgetSheet()">الميزانية</button>
  <button class="sec" onclick="catsSheet()">الفئات</button>
@@ -1394,7 +1409,7 @@ function csvSheet(){
  <div class="lead" style="margin-top:8px">الحركة المقسومة على أكتر من فئة بتتصدر كحركة واحدة بالفئة الأساسية — تفصيل التقسيم مش بيتنقل في CSV.</div>
  <div class="lead" style="margin-top:8px">كل حركة ليها معرّف، فلو استوردت نفس الملف تاني مش هتتكرر. الصفوف المعلّمة "خارج الشهر" بتتستورد كحركات وبتفضل معلّمة، فمجموع عمود المبلغ في الإكسل مش هو مصروف الشهر.</div>
  <button class="pri" style="margin:0" onclick="csv()">تصدير CSV</button>
- <div class="flab">استيراد</div><div class="field">${ico('i-csv')}<input type="file" accept=".csv,text/csv" onchange="csvIn(this)"></div>`);
+ <div class="flab">استيراد</div><label class="field" style="cursor:pointer">${ico('i-csv')}<span style="flex:1;color:var(--ink2)">استيراد من ملف CSV</span><span class="mini">اختر ملف</span><input type="file" accept=".csv,text/csv" onchange="csvIn(this)" style="display:none"></label>`);
 }
 function csvIn(f){const r=new FileReader();r.onload=()=>{try{csvImport(String(r.result))}catch(e){toast('الملف مش مقروء')}};r.readAsText(f.files[0])}
 /* ---------- init ---------- */
